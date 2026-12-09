@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="favicon_io/apple-touch-icon.png"/>
+    <link rel="stylesheet" href="shared.css" />
+    <title>Időpontfoglalás – Golden Glow</title>
+    <style>
+        main {
+            padding: 8rem 1.5rem 4rem;
+            min-height: 85vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(rgba(18, 18, 18, 0.88), rgba(18, 18, 18, 0.94));
+        }
+
+        .booking-card {
+            background: #1e1e1e;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 14px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+            color: #f5f5f5;
+            font-family: 'Fira Sans', sans-serif;
+        }
+
+        .booking-card h1 {
+            font-family: 'Cinzel', serif;
+            color: #d4af37;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .booking-card p.subtitle {
+            text-align: center;
+            color: #b0b0b0;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.3rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.45rem;
+            color: #d4af37;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-group select,
+        .form-group input[type="text"],
+        .form-group input[type="tel"],
+        .form-group input[type="email"],
+        .form-group input[type="date"],
+        .form-group textarea {
+            width: 100%;
+            padding: 0.85rem;
+            border-radius: 8px;
+            border: 1px solid #383838;
+            background: #2a2a2a;
+            color: #fff;
+            font-size: 1rem;
+            font-family: 'Fira Sans', sans-serif;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #d4af37;
+        }
+
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 0.6rem;
+            margin-top: 0.5rem;
+        }
+
+        .slot-btn {
+            padding: 0.65rem;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+
+        .slot-btn:hover:not(:disabled) {
+            border-color: #d4af37;
+            color: #d4af37;
+        }
+
+        .slot-btn.selected {
+            background: #d4af37;
+            color: #121212;
+            border-color: #d4af37;
+            font-weight: 700;
+        }
+
+        .slot-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            text-decoration: line-through;
+        }
+
+        .gdpr-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.7rem;
+            margin: 1.2rem 0 0.5rem;
+            font-size: 0.88rem;
+            color: #cccccc;
+            line-height: 1.4;
+        }
+
+        .gdpr-group input[type="checkbox"] {
+            margin-top: 0.2rem;
+            width: 18px;
+            height: 18px;
+            accent-color: #d4af37;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .gdpr-group a {
+            color: #d4af37;
+            text-decoration: underline;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: #d4af37;
+            color: #121212;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background: #b8962e;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .status-msg {
+            margin-top: 1.2rem;
+            text-align: center;
+            font-weight: 500;
+            padding: 0.8rem;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .status-msg.error {
+            display: block;
+            background: rgba(231, 76, 60, 0.15);
+            color: #e74c3c;
+            border: 1px solid #e74c3c;
+        }
+
+        .confirmation-box {
+            display: none;
+            background: #252525;
+            border: 1px solid #d4af37;
+            border-radius: 10px;
+            padding: 1.8rem;
+            text-align: center;
+        }
+
+        .confirmation-box h2 {
+            font-family: 'Cinzel', serif;
+            color: #2ecc71;
+            font-size: 1.4rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .confirmation-details {
+            background: #1b1b1b;
+            border-radius: 8px;
+            padding: 1.2rem;
+            margin: 1.2rem 0;
+            text-align: left;
+            border-left: 4px solid #d4af37;
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .confirmation-details strong {
+            color: #d4af37;
+        }
+
+        .btn-calendar {
+            display: inline-block;
+            width: 100%;
+            padding: 0.9rem;
+            background: transparent;
+            border: 1px solid #d4af37;
+            color: #d4af37;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+            transition: 0.2s;
+        }
+
+        .btn-calendar:hover {
+            background: #d4af37;
+            color: #121212;
+        }
+
+        .btn-new-booking {
+            width: 100%;
+            padding: 0.8rem;
+            background: #333;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .btn-new-booking:hover {
+            background: #444;
+        }
+    </style>
+</head>
+<body>
+
+    <header> 
+        <div id="page-logo">
+            <a href="index.html">Golden Glow</a>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="szolgaltatasok.html">Szolgáltatásaink</a></li>
+                <li><a href="rolunk.html">Rólunk</a></li>
+                <li><a href="kapcsolat.html">Kapcsolat</a></li>
+                <li><a href="foglalas.html" style="color: #d4af37;">Időpontfoglalás</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="booking-card">
+            <h1>Időpontfoglalás</h1>
+            <p class="subtitle">Válassz szakembert, szolgáltatást és szabad időpontot</p>
+
+            <div id="returningGuestBanner" style="display: none; background: #252525; border: 1px solid #d4af37; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 10px;">
+             <span style="color: #f5f5f5; font-size: 0.9rem;">
+                 Üdv újra, <strong id="returningGuestName" style="color: #d4af37;"></strong>! Korábbi adataidat előtöltöttük.
+             </span>
+                    <button type="button" id="clearSavedGuestBtn" style="background: transparent; border: 1px solid #777; color: #ccc; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;">
+        Adatok törlése
+                    </button>
+                </div>
+
+            <form id="bookingForm">
+                <div class="form-group">
+                    <label for="specialistSelect">1. Szakember kiválasztása *</label>
+                    <select id="specialistSelect" required>
+                        <option value="">Betöltés...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="serviceSelect">2. Szolgáltatás *</label>
+                    <select id="serviceSelect" required disabled>
+                        <option value="">Először válassz szakembert...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="dateInput">3. Dátum *</label>
+                    <input type="date" id="dateInput" required>
+                </div>
+
+                <div class="form-group">
+                    <label>4. Szabad időpontok *</label>
+                    <div id="timeSlotsContainer" class="time-slots">
+                        <span style="color: #888; font-size: 0.9rem; grid-column: 1/-1;">Válassz szakembert és dátumot az idősávokhoz!</span>
+                    </div>
+                    <input type="hidden" id="selectedTime" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="customerName">5. Teljes neved *</label>
+                    <input type="text" id="customerName" placeholder="Pl. Kiss Anna" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="customerPhone">6. Telefonszámod *</label>
+                    <input type="tel" id="customerPhone" placeholder="+36 30 123 4567" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="customerEmail">7. E-mail címed (visszaigazoláshoz) *</label>
+                    <input type="email" id="customerEmail" placeholder="pelda@gmail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Megjegyzés (opcionális)</label>
+                    <textarea id="notes" rows="2" placeholder="Pl. rövid haj, különleges kérés..."></textarea>
+                </div>
+
+                <div class="gdpr-group">
+                    <input type="checkbox" id="gdprConsent" required>
+                    <label for="gdprConsent" style="color: #ccc; font-weight: 400; margin: 0;">
+                        Elolvastam és elfogadom az <a href="adatkezeles.html" target="_blank">Adatkezelési tájékoztatót</a>, és hozzájárulok adataim időpontfoglalás céljából történő kezeléséhez. *
+                    </label>
+                </div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">Időpont lefoglalása</button>
+                <div id="statusMessage" class="status-msg"></div>
+            </form>
+
+            <!-- SIKERES FOGLALÁS VISSZAIGAZOLÓ KÁRTYA -->
+            <div id="confirmationBox" class="confirmation-box">
+                <h2>✓ Sikeres időpontfoglalás!</h2>
+                <p style="color: #ccc; font-size: 0.95rem;">Visszaigazolást küldtünk a megadott e-mail címedre.</p>
+                
+                <div id="confirmationDetails" class="confirmation-details"></div>
+
+                <a id="googleCalendarBtn" href="#" target="_blank" class="btn-calendar">+ Hozzáadás a Google Naptárhoz</a>
+                <button type="button" class="btn-new-booking" onclick="resetBookingView()">Új időpont foglalása</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <ul>
+            <li>
+                <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank">
+                    <img src="Photos/icons/insta.png" alt="Instagram logo">
+                </a>
+            </li>
+            <li>
+                <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank">
+                    <img src="Photos/icons/facebook.png" alt="Facebook logo">
+                </a>
+            </li>
+        </ul>
+        <p class="site-credit">A weboldalt készítette: Jenei Tibor • <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a></p>
+    </footer>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api/bookings';
+        const SAVED_GUEST_KEY = 'goldenGlowGuestProfile';
+        let allSpecialists = [];
+        let allServices = [];
+
+        const bookingForm = document.getElementById('bookingForm');
+        const confirmationBox = document.getElementById('confirmationBox');
+        const specialistSelect = document.getElementById('specialistSelect');
+        const serviceSelect = document.getElementById('serviceSelect');
+        const dateInput = document.getElementById('dateInput');
+        const timeSlotsContainer = document.getElementById('timeSlotsContainer');
+        const selectedTimeInput = document.getElementById('selectedTime');
+        const statusMessage = document.getElementById('statusMessage');
+        const submitBtn = document.getElementById('submitBtn');
+
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.min = today;
+
+        function populateServicesForSpecialist(specialistId) {
+            const selectedOption = specialistSelect.options[specialistSelect.selectedIndex];
+            const category = selectedOption?.getAttribute('data-category');
+
+            if (!category) {
+                serviceSelect.innerHTML = '<option value="">Először válassz szakembert...</option>';
+                serviceSelect.disabled = true;
+                return;
+            }
+
+            const filteredServices = allServices.filter(srv => srv.category === category);
+            serviceSelect.innerHTML = '<option value="">-- Válassz szolgáltatást --</option>' +
+                filteredServices.map(srv => `<option value="${srv.id}" data-duration="${srv.duration_minutes}">${srv.name} (${srv.price_text} • ${srv.duration_minutes} perc)</option>`).join('');
+            serviceSelect.disabled = false;
+        }
+
+        function saveGuestProfile(data) {
+            localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify({
+                specialistId: data.specialistId,
+                serviceId: data.serviceId,
+                customerName: data.customerName,
+                customerPhone: data.customerPhone,
+                customerEmail: data.customerEmail
+            }));
+        }
+
+        function loadGuestProfile() {
+            const raw = localStorage.getItem(SAVED_GUEST_KEY);
+            if (!raw) return;
+
+            try {
+                const saved = JSON.parse(raw);
+                const banner = document.getElementById('returningGuestBanner');
+                const nameLabel = document.getElementById('returningGuestName');
+
+                if (saved.customerName && banner && nameLabel) {
+                    nameLabel.textContent = saved.customerName;
+                    banner.style.display = 'flex';
+                }
+
+                if (saved.specialistId && allSpecialists.some(s => String(s.id) === String(saved.specialistId))) {
+                    specialistSelect.value = saved.specialistId;
+                    populateServicesForSpecialist(saved.specialistId);
+
+                    if (saved.serviceId && [...serviceSelect.options].some(o => String(o.value) === String(saved.serviceId))) {
+                        serviceSelect.value = saved.serviceId;
+                    }
+                }
+
+                document.getElementById('customerName').value = saved.customerName || '';
+                document.getElementById('customerPhone').value = saved.customerPhone || '';
+                document.getElementById('customerEmail').value = saved.customerEmail || '';
+            } catch (e) {
+                localStorage.removeItem(SAVED_GUEST_KEY);
+            }
+        }
+
+        document.getElementById('clearSavedGuestBtn')?.addEventListener('click', () => {
+            localStorage.removeItem(SAVED_GUEST_KEY);
+            document.getElementById('returningGuestBanner').style.display = 'none';
+            resetBookingView(false);
+        });
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const res = await fetch(`${API_URL}/init-data`);
+                const data = await res.json();
+                allSpecialists = data.specialists;
+                allServices = data.services;
+
+                specialistSelect.innerHTML = '<option value="">-- Válassz szakembert --</option>' +
+                    allSpecialists.map(s => `<option value="${s.id}" data-category="${s.category}">${s.name}</option>`).join('');
+
+                loadGuestProfile();
+            } catch (err) {
+                specialistSelect.innerHTML = '<option value="">Hiba a szerver elérésekor</option>';
+            }
+        });
+
+        specialistSelect.addEventListener('change', () => {
+            populateServicesForSpecialist(specialistSelect.value);
+            loadAvailableSlots();
+        });
+
+        serviceSelect.addEventListener('change', loadAvailableSlots);
+        dateInput.addEventListener('change', loadAvailableSlots);
+
+        async function loadAvailableSlots() {
+            const specialistId = specialistSelect.value;
+            const date = dateInput.value;
+            selectedTimeInput.value = '';
+
+            if (!specialistId || !date) return;
+
+            const selectedServiceOpt = serviceSelect.options[serviceSelect.selectedIndex];
+            const durationMinutes = Number(selectedServiceOpt?.getAttribute('data-duration')) || 60;
+
+            timeSlotsContainer.innerHTML = '<span style="color: #888; grid-column: 1/-1;">Szabad időpontok ellenőrzése...</span>';
+
+            try {
+                const res = await fetch(`${API_URL}/available-slots?specialistId=${specialistId}&date=${date}`);
+                const data = await res.json();
+
+                if (!data.isOpen) {
+                    timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; font-size: 0.9rem; grid-column: 1/-1;">Ezen a napon a szakember nem fogad vendégeket. Válassz másik dátumot!</span>';
+                    return;
+                }
+
+                const shiftCloseTime = new Date(`${date}T${String(data.endHour).padStart(2, '0')}:00:00`);
+                const possibleHours = [];
+                for (let h = data.startHour; h < data.endHour; h++) {
+                    possibleHours.push(`${String(h).padStart(2, '0')}:00`);
+                }
+
+                timeSlotsContainer.innerHTML = possibleHours.map(timeStr => {
+                    const slotStart = new Date(`${date}T${timeStr}:00`);
+                    const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60000);
+
+                    const exceedsClosing = slotEnd > shiftCloseTime;
+                    const isOverlapping = data.busySlots.some(busy => {
+                        const bStart = new Date(busy.start_time);
+                        const bEnd = new Date(busy.end_time);
+                        return slotStart < bEnd && slotEnd > bStart;
+                    });
+
+                    const isDisabled = exceedsClosing || isOverlapping;
+                    return `<button type="button" class="slot-btn" ${isDisabled ? 'disabled' : ''} onclick="selectTime(this, '${timeStr}')">${timeStr}</button>`;
+                }).join('');
+            } catch (err) {
+                timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; grid-column: 1/-1;">Hiba az idősávok betöltésekor.</span>';
+            }
+        }
+
+        function selectTime(btn, timeStr) {
+            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedTimeInput.value = timeStr;
+        }
+
+        function buildGoogleCalendarUrl(title, startIso, endIso, details) {
+            const formatCalDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const dates = `${formatCalDate(startIso)}/${formatCalDate(endIso)}`;
+            const params = new URLSearchParams({
+                action: 'TEMPLATE',
+                text: title,
+                dates: dates,
+                details: details,
+                location: 'Golden Glow Hair & Beauty'
+            });
+            return `https://calendar.google.com/calendar/render?${params.toString()}`;
+        }
+
+        bookingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            statusMessage.className = 'status-msg';
+            statusMessage.style.display = 'none';
+
+            if (!selectedTimeInput.value) {
+                statusMessage.textContent = 'Kérlek válassz egy szabad időpontot!';
+                statusMessage.classList.add('error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Foglalás rögzítése...';
+
+            const startTime = new Date(`${dateInput.value}T${selectedTimeInput.value}:00`).toISOString();
+
+            const payload = {
+                specialistId: Number(specialistSelect.value),
+                serviceId: Number(serviceSelect.value),
+                customerName: document.getElementById('customerName').value,
+                customerPhone: document.getElementById('customerPhone').value,
+                customerEmail: document.getElementById('customerEmail').value,
+                startTime: startTime,
+                notes: document.getElementById('notes').value
+            };
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    statusMessage.textContent = data.message || 'Hiba a foglalás során.';
+                    statusMessage.classList.add('error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Időpont lefoglalása';
+                    return;
+                }
+
+                saveGuestProfile(payload);
+
+                const formattedDate = new Date(data.details.startTime).toLocaleString('hu-HU', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit'
+                });
+
+                document.getElementById('confirmationDetails').innerHTML = `
+                    <div><strong>Vendég:</strong> ${payload.customerName}</div>
+                    <div><strong>Szakember:</strong> ${data.details.specialistName}</div>
+                    <div><strong>Szolgáltatás:</strong> ${data.details.serviceName}</div>
+                    <div><strong>Időpont:</strong> ${formattedDate}</div>
+                `;
+
+                document.getElementById('googleCalendarBtn').href = buildGoogleCalendarUrl(
+                    `Golden Glow – ${data.details.serviceName}`,
+                    data.details.startTime,
+                    data.details.endTime,
+                    `Szakember: ${data.details.specialistName}`
+                );
+
+                bookingForm.style.display = 'none';
+                confirmationBox.style.display = 'block';
+            } catch (err) {
+                statusMessage.textContent = 'Nem sikerült csatlakozni a szerverhez.';
+                statusMessage.classList.add('error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Időpont lefoglalása';
+            }
+        });
+
+        function resetBookingView(keepProfile = true) {
+            bookingForm.reset();
+            serviceSelect.disabled = true;
+            timeSlotsContainer.innerHTML = '<span style="color: #888; font-size: 0.9rem; grid-column: 1/-1;">Válassz szakembert és dátumot az idősávokhoz!</span>';
+            confirmationBox.style.display = 'none';
+            bookingForm.style.display = 'block';
+            if (keepProfile) loadGuestProfile();
+        }
+    </script>
+</body>
+</html>

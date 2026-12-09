@@ -1,0 +1,290 @@
+const express = require('express');
+const pool = require('../config/db');
+const authenticateToken = require('../middleware/auth');
+const { sendBookingEmails, sendCancellationEmail } = require('../utils/mailer');
+
+const router = express.Router();
+
+router.get('/init-data', async (req, res) => {
+    try {
+        const specialists = await pool.query('SELECT id, name, category FROM specialists WHERE is_active = TRUE ORDER BY id');
+        const services = await pool.query('SELECT id, category, name, price_text, duration_minutes FROM services ORDER BY id');
+        res.json({
+            specialists: specialists.rows,
+            services: services.rows
+        });
+    } catch (err) {
+        console.error('Init data hiba:', err);
+        res.status(500).json({ message: 'Nem sikerült betölteni a szalon adatait.' });
+    }
+});
+
+router.get('/available-slots', async (req, res) => {
+    const { specialistId, date } = req.query;
+
+    if (!specialistId || !date) {
+        return res.status(400).json({ message: 'Hiányzó szakember vagy dátum paraméter.' });
+    }
+
+    try {
+        const shiftRes = await pool.query(
+            `SELECT start_hour, end_hour FROM specialist_shifts WHERE specialist_id = $1 AND work_date = $2`,
+            [specialistId, date]
+        );
+
+        if (shiftRes.rows.length === 0) {
+            return res.json({ isOpen: false, slots: [] });
+        }
+
+        const { start_hour, end_hour } = shiftRes.rows[0];
+
+        const dayStart = `${date}T00:00:00.000Z`;
+        const dayEnd = `${date}T23:59:59.999Z`;
+
+        const busyRes = await pool.query(
+            `SELECT start_time, end_time 
+             FROM bookings 
+             WHERE specialist_id = $1 
+               AND status != 'cancelled'
+               AND start_time >= $2 
+               AND start_time <= $3`,
+            [specialistId, dayStart, dayEnd]
+        );
+
+        res.json({
+            isOpen: true,
+            startHour: start_hour,
+            endHour: end_hour,
+            busySlots: busyRes.rows
+        });
+    } catch (err) {
+        console.error('Available slots hiba:', err);
+        res.status(500).json({ message: 'Hiba az időpontok lekérdezésekor.' });
+    }
+});
+
+router.post('/', async (req, res) => {
+    const { specialistId, serviceId, customerName, customerPhone, customerEmail, startTime, notes } = req.body;
+
+    if (!specialistId || !serviceId || !customerName || !customerPhone || !startTime) {
+        return res.status(400).json({ message: 'Minden kötelező mezőt ki kell tölteni!' });
+    }
+
+    try {
+        const serviceRes = await pool.query('SELECT name, duration_minutes FROM services WHERE id = $1', [serviceId]);
+        if (serviceRes.rows.length === 0) {
+            return res.status(404).json({ message: 'A kiválasztott szolgáltatás nem található.' });
+        }
+
+        const serviceName = serviceRes.rows[0].name;
+        const durationMinutes = serviceRes.rows[0].duration_minutes;
+        const start = new Date(startTime);
+        const end = new Date(start.getTime() + durationMinutes * 60000);
+        const dateOnly = start.toISOString().split('T')[0];
+
+        const shiftCheck = await pool.query(
+            `SELECT id FROM specialist_shifts WHERE specialist_id = $1 AND work_date = $2`,
+            [specialistId, dateOnly]
+        );
+        if (shiftCheck.rows.length === 0) {
+            return res.status(400).json({ message: 'A szakember ezen a napon nem elérhető.' });
+        }
+
+        const overlapCheck = await pool.query(
+            `SELECT id FROM bookings 
+             WHERE specialist_id = $1 
+               AND status != 'cancelled'
+               AND (start_time < $3 AND end_time > $2)`,
+            [specialistId, start.toISOString(), end.toISOString()]
+        );
+
+        if (overlapCheck.rows.length > 0) {
+            return res.status(409).json({ message: 'Sajnos ez az időpont időközben foglalt lett. Válassz másikat!' });
+        }
+
+        const insertRes = await pool.query(
+            `INSERT INTO bookings (specialist_id, service_id, customer_name, customer_phone, customer_email, start_time, end_time, notes)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             RETURNING *`,
+            [
+                specialistId,
+                serviceId,
+                customerName.trim(),
+                customerPhone.trim(),
+                customerEmail?.trim() || '',
+                start.toISOString(),
+                end.toISOString(),
+                notes || ''
+            ]
+        );
+
+        const specInfo = await pool.query(
+            `SELECT s.name AS specialist_name, u.email AS specialist_email
+             FROM specialists s
+             LEFT JOIN users u ON u.specialist_id = s.id
+             WHERE s.id = $1
+             LIMIT 1`,
+            [specialistId]
+        );
+
+        const specialistName = specInfo.rows[0]?.specialist_name || 'Szakember';
+        const specialistEmail = specInfo.rows[0]?.specialist_email || null;
+
+        sendBookingEmails({
+            customerName: customerName.trim(),
+            customerEmail: customerEmail?.trim() || '',
+            customerPhone: customerPhone.trim(),
+            specialistName,
+            specialistEmail,
+            serviceName,
+            startTime: start.toISOString(),
+            endTime: end.toISOString(),
+            notes: notes || ''
+        }).catch(mailErr => console.error('E-mail értesítő hiba:', mailErr));
+
+        res.status(201).json({
+            message: 'Időpont sikeresen lefoglalva!',
+            booking: insertRes.rows[0],
+            details: {
+                specialistName,
+                serviceName,
+                startTime: start.toISOString(),
+                endTime: end.toISOString()
+            }
+        });
+
+    } catch (err) {
+        console.error('Foglalás mentési hiba:', err);
+        res.status(500).json({ message: 'Szerverhiba a foglalás mentésekor.' });
+    }
+});
+
+router.get('/my-schedule', authenticateToken, async (req, res) => {
+    try {
+        let query = `
+            SELECT b.id, b.customer_name, b.customer_phone, b.customer_email, b.start_time, b.end_time, b.status, b.notes,
+                   s.name AS specialist_name, srv.name AS service_name, srv.price_text
+            FROM bookings b
+            JOIN specialists s ON b.specialist_id = s.id
+            LEFT JOIN services srv ON b.service_id = srv.id
+            WHERE b.status != 'cancelled'
+        `;
+        const params = [];
+
+        if (req.user.role !== 'admin' && req.user.specialistId) {
+            query += ` AND b.specialist_id = $1`;
+            params.push(req.user.specialistId);
+        }
+
+        query += ` ORDER BY b.start_time ASC`;
+
+        const result = await pool.query(query, params);
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Naptár lekérdezési hiba:', err);
+        res.status(500).json({ message: 'Nem sikerült betölteni a foglalásokat.' });
+    }
+});
+
+router.get('/shifts', authenticateToken, async (req, res) => {
+    try {
+        let query = `
+            SELECT sh.id, sh.specialist_id, TO_CHAR(sh.work_date, 'YYYY-MM-DD') AS work_date, sh.start_hour, sh.end_hour, s.name AS specialist_name
+            FROM specialist_shifts sh
+            JOIN specialists s ON sh.specialist_id = s.id
+            WHERE sh.work_date >= CURRENT_DATE
+        `;
+        const params = [];
+
+        if (req.user.role !== 'admin' && req.user.specialistId) {
+            query += ` AND sh.specialist_id = $1`;
+            params.push(req.user.specialistId);
+        }
+
+        query += ` ORDER BY sh.work_date ASC, s.name ASC`;
+
+        const result = await pool.query(query, params);
+        res.json(result.rows);
+    } catch (err) {
+        console.error('Műszakok lekérdezési hiba:', err);
+        res.status(500).json({ message: 'Nem sikerült betölteni a megnyitott napokat.' });
+    }
+});
+
+router.post('/shifts', authenticateToken, async (req, res) => {
+    const { specialistId, workDate, startHour, endHour } = req.body;
+    const targetSpecialistId = req.user.role === 'admin' ? specialistId : req.user.specialistId;
+
+    if (!targetSpecialistId || !workDate) {
+        return res.status(400).json({ message: 'Add meg a szakembert és a dátumot!' });
+    }
+
+    const startH = Number(startHour) || 8;
+    const endH = Number(endHour) || 19;
+
+    if (startH < 8 || endH > 19 || startH >= endH) {
+        return res.status(400).json({ message: 'A nyitvatartás 08:00 és 19:00 között adható meg!' });
+    }
+
+    try {
+        await pool.query(
+            `INSERT INTO specialist_shifts (specialist_id, work_date, start_hour, end_hour)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (specialist_id, work_date) 
+             DO UPDATE SET start_hour = $3, end_hour = $4`,
+            [targetSpecialistId, workDate, startH, endH]
+        );
+        res.status(201).json({ message: 'Munkanap sikeresen megnyitva!' });
+    } catch (err) {
+        console.error('Műszak mentési hiba:', err);
+        res.status(500).json({ message: 'Hiba a munkanap mentésekor.' });
+    }
+});
+
+router.delete('/shifts/:id', authenticateToken, async (req, res) => {
+    try {
+        await pool.query(`DELETE FROM specialist_shifts WHERE id = $1`, [req.params.id]);
+        res.json({ message: 'Munkanap törölve!' });
+    } catch (err) {
+        console.error('Műszak törlési hiba:', err);
+        res.status(500).json({ message: 'Hiba a munkanap törlésekor.' });
+    }
+});
+
+router.delete('/:id', authenticateToken, async (req, res) => {
+    const bookingId = req.params.id;
+
+    try {
+        const bookingInfo = await pool.query(
+            `SELECT b.customer_name, b.customer_email, b.start_time,
+                    s.name AS specialist_name, srv.name AS service_name
+             FROM bookings b
+             JOIN specialists s ON b.specialist_id = s.id
+             LEFT JOIN services srv ON b.service_id = srv.id
+             WHERE b.id = $1`,
+            [bookingId]
+        );
+
+        if (bookingInfo.rows.length === 0) {
+            return res.status(404).json({ message: 'A foglalás nem található.' });
+        }
+
+        await pool.query(`UPDATE bookings SET status = 'cancelled' WHERE id = $1`, [bookingId]);
+
+        const info = bookingInfo.rows[0];
+        sendCancellationEmail({
+            customerName: info.customer_name,
+            customerEmail: info.customer_email,
+            specialistName: info.specialist_name,
+            serviceName: info.service_name,
+            startTime: info.start_time
+        }).catch(mailErr => console.error('Lemondó e-mail hiba:', mailErr));
+
+        res.json({ message: 'Foglalás sikeresen törölve!' });
+    } catch (err) {
+        console.error('Törlési hiba:', err);
+        res.status(500).json({ message: 'Hiba a foglalás törlésekor.' });
+    }
+});
+
+module.exports = router;
