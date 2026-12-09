@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const pool = require('../config/db');
 const authenticateToken = require('../middleware/auth');
@@ -81,6 +82,7 @@ router.post('/', async (req, res) => {
         const start = new Date(startTime);
         const end = new Date(start.getTime() + durationMinutes * 60000);
         const dateOnly = start.toISOString().split('T')[0];
+        const cancelToken = crypto.randomBytes(24).toString('hex');
 
         const shiftCheck = await pool.query(
             `SELECT id FROM specialist_shifts WHERE specialist_id = $1 AND work_date = $2`,
@@ -103,8 +105,8 @@ router.post('/', async (req, res) => {
         }
 
         const insertRes = await pool.query(
-            `INSERT INTO bookings (specialist_id, service_id, customer_name, customer_phone, customer_email, start_time, end_time, notes)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            `INSERT INTO bookings (specialist_id, service_id, customer_name, customer_phone, customer_email, start_time, end_time, notes, cancel_token)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              RETURNING *`,
             [
                 specialistId,
@@ -114,7 +116,8 @@ router.post('/', async (req, res) => {
                 customerEmail?.trim() || '',
                 start.toISOString(),
                 end.toISOString(),
-                notes || ''
+                notes || '',
+                cancelToken
             ]
         );
 
@@ -139,7 +142,8 @@ router.post('/', async (req, res) => {
             serviceName,
             startTime: start.toISOString(),
             endTime: end.toISOString(),
-            notes: notes || ''
+            notes: notes || '',
+            cancelToken
         }).catch(mailErr => console.error('E-mail értesítő hiba:', mailErr));
 
         res.status(201).json({
@@ -156,6 +160,57 @@ router.post('/', async (req, res) => {
     } catch (err) {
         console.error('Foglalás mentési hiba:', err);
         res.status(500).json({ message: 'Szerverhiba a foglalás mentésekor.' });
+    }
+});
+
+router.post('/cancel-by-token/:token', async (req, res) => {
+    const { token } = req.params;
+
+    try {
+        const bookingInfo = await pool.query(
+            `SELECT b.id, b.customer_name, b.customer_email, b.start_time, b.status,
+                    s.name AS specialist_name, srv.name AS service_name,
+                    u.email AS specialist_email
+             FROM bookings b
+             JOIN specialists s ON b.specialist_id = s.id
+             LEFT JOIN services srv ON b.service_id = srv.id
+             LEFT JOIN users u ON u.specialist_id = s.id
+             WHERE b.cancel_token = $1
+             LIMIT 1`,
+            [token]
+        );
+
+        if (bookingInfo.rows.length === 0) {
+            return res.status(404).json({ message: 'Érvénytelen vagy már felhasznált lemondó link.' });
+        }
+
+        const info = bookingInfo.rows[0];
+        if (info.status === 'cancelled') {
+            return res.status(400).json({ message: 'Ez az időpont már korábban lemondásra került.' });
+        }
+
+        await pool.query(`UPDATE bookings SET status = 'cancelled', cancel_token = NULL WHERE id = $1`, [info.id]);
+
+        sendCancellationEmail({
+            customerName: info.customer_name,
+            customerEmail: info.customer_email,
+            specialistName: info.specialist_name,
+            specialistEmail: info.specialist_email,
+            serviceName: info.service_name,
+            startTime: info.start_time
+        }).catch(mailErr => console.error('Vendég lemondó e-mail hiba:', mailErr));
+
+        res.json({
+            message: 'Időpontodat sikeresen lemondtuk!',
+            details: {
+                specialistName: info.specialist_name,
+                serviceName: info.service_name,
+                startTime: info.start_time
+            }
+        });
+    } catch (err) {
+        console.error('Vendég lemondási hiba:', err);
+        res.status(500).json({ message: 'Szerverhiba a lemondás során.' });
     }
 });
 
@@ -257,11 +312,14 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     try {
         const bookingInfo = await pool.query(
             `SELECT b.customer_name, b.customer_email, b.start_time,
-                    s.name AS specialist_name, srv.name AS service_name
+                    s.name AS specialist_name, srv.name AS service_name,
+                    u.email AS specialist_email
              FROM bookings b
              JOIN specialists s ON b.specialist_id = s.id
              LEFT JOIN services srv ON b.service_id = srv.id
-             WHERE b.id = $1`,
+             LEFT JOIN users u ON u.specialist_id = s.id
+             WHERE b.id = $1
+             LIMIT 1`,
             [bookingId]
         );
 
@@ -276,6 +334,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
             customerName: info.customer_name,
             customerEmail: info.customer_email,
             specialistName: info.specialist_name,
+            specialistEmail: info.specialist_email,
             serviceName: info.service_name,
             startTime: info.start_time
         }).catch(mailErr => console.error('Lemondó e-mail hiba:', mailErr));

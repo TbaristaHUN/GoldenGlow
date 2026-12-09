@@ -21,7 +21,7 @@ function buildGoogleCalendarUrl(title, startIso, endIso, details) {
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-async function sendBookingEmails({ customerName, customerEmail, customerPhone, specialistName, specialistEmail, serviceName, startTime, endTime, notes }) {
+async function sendBookingEmails({ customerName, customerEmail, customerPhone, specialistName, specialistEmail, serviceName, startTime, endTime, notes, cancelToken }) {
     console.log('--- E-mail küldés indul --- Feladó:', process.env.EMAIL_USER, '| Címzett:', customerEmail);
 
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
@@ -40,6 +40,10 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
 
     const calendarUrl = endTime
         ? buildGoogleCalendarUrl(`Golden Glow – ${serviceName}`, startTime, endTime, `Szakember: ${specialistName}`)
+        : null;
+
+    const cancelUrl = cancelToken
+        ? `https://annaszalon.netlify.app/lemondas.html?token=${cancelToken}`
         : null;
 
     if (customerEmail) {
@@ -61,6 +65,10 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
                     <div style="text-align: center; margin: 20px 0;">
                         <a href="${calendarUrl}" target="_blank" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">+ Mentés Google Naptárba</a>
                     </div>` : ''}
+                    ${cancelUrl ? `
+                    <p style="font-size: 0.85rem; color: #bbbbbb; text-align: center; margin-top: 16px;">
+                        Közbejött valami? <a href="${cancelUrl}" style="color: #e74c3c; text-decoration: underline;">Időpont lemondása ide kattintva</a>
+                    </p>` : ''}
                     <p style="font-size: 0.9rem; color: #bbbbbb;">Amennyiben módosítani vagy lemondani szeretnéd az időpontot, kérjük, jelezd telefonon legalább 24 órával korábban.</p>
                     <p style="margin-top: 20px; color: #d4af37;">Szeretettel várunk!<br><strong>Golden Glow csapata</strong></p>
                 </div>
@@ -93,8 +101,8 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
     console.log('Szakember e-mail sikeresen elküldve:', staffInfo.response);
 }
 
-async function sendCancellationEmail({ customerName, customerEmail, specialistName, serviceName, startTime }) {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS || !customerEmail) return;
+async function sendCancellationEmail({ customerName, customerEmail, specialistName, specialistEmail, serviceName, startTime }) {
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
 
     const formattedDate = new Date(startTime).toLocaleString('hu-HU', {
         year: 'numeric',
@@ -105,22 +113,43 @@ async function sendCancellationEmail({ customerName, customerEmail, specialistNa
         timeZone: 'Europe/Budapest'
     });
 
-    await transporter.sendMail({
-        from: `"Golden Glow Szalon" <${process.env.EMAIL_USER}>`,
-        to: customerEmail,
-        subject: `Időpont törlése – Golden Glow (${formattedDate})`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; border: 1px solid #444; border-radius: 10px; padding: 24px; background: #181818; color: #f5f5f5;">
-                <h2 style="color: #d4af37; text-align: center;">GOLDEN GLOW</h2>
-                <p>Kedves <strong>${customerName}</strong>!</p>
-                <p>Tájékoztatunk, hogy az alábbi időpontod törlésre került rendszerünkben:</p>
-                <div style="background: #252525; padding: 14px; border-radius: 8px; border-left: 4px solid #e74c3c; margin: 16px 0;">
-                    <p style="margin: 5px 0;"><strong>Szakember:</strong> ${specialistName}</p>
-                    <p style="margin: 5px 0;"><strong>Szolgáltatás:</strong> ${serviceName || 'Kezelés'}</p>
-                    <p style="margin: 5px 0;"><strong>Eredeti időpont:</strong> ${formattedDate}</p>
+    if (customerEmail) {
+        await transporter.sendMail({
+            from: `"Golden Glow Szalon" <${process.env.EMAIL_USER}>`,
+            to: customerEmail,
+            subject: `Időpont törlése – Golden Glow (${formattedDate})`,
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; border: 1px solid #444; border-radius: 10px; padding: 24px; background: #181818; color: #f5f5f5;">
+                    <h2 style="color: #d4af37; text-align: center;">GOLDEN GLOW</h2>
+                    <p>Kedves <strong>${customerName}</strong>!</p>
+                    <p>Tájékoztatunk, hogy az alábbi időpontod törlésre került rendszerünkben:</p>
+                    <div style="background: #252525; padding: 14px; border-radius: 8px; border-left: 4px solid #e74c3c; margin: 16px 0;">
+                        <p style="margin: 5px 0;"><strong>Szakember:</strong> ${specialistName}</p>
+                        <p style="margin: 5px 0;"><strong>Szolgáltatás:</strong> ${serviceName || 'Kezelés'}</p>
+                        <p style="margin: 5px 0;"><strong>Eredeti időpont:</strong> ${formattedDate}</p>
+                    </div>
+                    <p style="font-size: 0.9rem; color: #bbbbbb;">Ha új időpontot szeretnél foglalni, weboldalunkon bármikor megteheted.</p>
+                    <p style="margin-top: 20px; color: #d4af37;">Üdvözlettel,<br><strong>Golden Glow csapata</strong></p>
                 </div>
-                <p style="font-size: 0.9rem; color: #bbbbbb;">Ha új időpontot szeretnél foglalni, weboldalunkon bármikor megteheted.</p>
-                <p style="margin-top: 20px; color: #d4af37;">Üdvözlettel,<br><strong>Golden Glow csapata</strong></p>
+            `
+        });
+    }
+
+    const targetStaffEmail = (specialistEmail && !specialistEmail.endsWith('@goldenglow.hu'))
+        ? specialistEmail
+        : process.env.EMAIL_USER;
+
+    await transporter.sendMail({
+        from: `"Golden Glow Foglalási Rendszer" <${process.env.EMAIL_USER}>`,
+        to: targetStaffEmail,
+        subject: `Időpont törölve (${specialistName}): ${customerName} – ${formattedDate}`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 550px; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                <h3 style="color: #c0392b;">Időpont lemondva / törölve – Golden Glow</h3>
+                <p><strong>Szakember:</strong> ${specialistName}</p>
+                <p><strong>Vendég neve:</strong> ${customerName}</p>
+                <p><strong>Szolgáltatás:</strong> ${serviceName || 'Kezelés'}</p>
+                <p><strong>Eredeti időpont:</strong> ${formattedDate}</p>
             </div>
         `
     });
