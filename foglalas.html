@@ -384,20 +384,31 @@
         dateInput.min = today;
 
         function populateServicesForSpecialist(specialistId) {
-            const selectedOption = specialistSelect.options[specialistSelect.selectedIndex];
-            const category = selectedOption?.getAttribute('data-category');
+        serviceSelect.replaceChildren(
+        new Option(
+            specialistId
+                ? '-- Válassz szolgáltatást --'
+                : 'Először válassz szakembert...',
+            ''
+        )
+    );
 
-            if (!category) {
-                serviceSelect.innerHTML = '<option value="">Először válassz szakembert...</option>';
-                serviceSelect.disabled = true;
-                return;
-            }
+    const filteredServices = allServices.filter(
+        service => String(service.specialist_id) === String(specialistId)
+    );
 
-            const filteredServices = allServices.filter(srv => srv.category === category);
-            serviceSelect.innerHTML = '<option value="">-- Válassz szolgáltatást --</option>' +
-                filteredServices.map(srv => `<option value="${srv.id}" data-duration="${srv.duration_minutes}">${srv.name} (${srv.price_text} • ${srv.duration_minutes} perc)</option>`).join('');
-            serviceSelect.disabled = false;
-        }
+    for (const service of filteredServices) {
+        const label =
+            `${service.name} (${service.price_text} • ` +
+            `${service.duration_minutes} perc)`;
+
+        const option = new Option(label, String(service.id));
+        option.dataset.duration = String(service.duration_minutes);
+        serviceSelect.add(option);
+    }
+
+    serviceSelect.disabled = filteredServices.length === 0;
+}
 
         function saveGuestProfile(data) {
             localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify({

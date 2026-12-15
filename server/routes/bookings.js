@@ -94,19 +94,20 @@ router.post('/', async (req, res) => {
     }
 
     try {
-        const serviceRes = await pool.query('SELECT name, duration_minutes FROM services WHERE id = $1', [serviceId]);const serviceRes = await pool.query(`
-        SELECT srv.name, srv.duration_minutes
-        FROM services srv
-        JOIN specialist_services ss ON ss.service_id = srv.id
-        JOIN specialists sp ON sp.id = ss.specialist_id
-        WHERE srv.id = $1
-        AND ss.specialist_id = $2
-        AND sp.is_active = TRUE
+        const serviceRes = await pool.query(`
+            SELECT srv.name, srv.duration_minutes
+            FROM services srv
+            JOIN specialist_services ss ON ss.service_id = srv.id
+            JOIN specialists sp ON sp.id = ss.specialist_id
+            WHERE srv.id = $1
+              AND ss.specialist_id = $2
+              AND sp.is_active = TRUE
         `, [serviceId, specialistId]);
+
         if (serviceRes.rows.length === 0) {
-        return res.status(400).json({
-        message: 'Ez a szolgáltatás a kiválasztott szakembernél nem foglalható.'
-        });
+            return res.status(400).json({
+                message: 'Ez a szolgáltatás a kiválasztott szakembernél nem foglalható.'
+            });
         }
 
         const serviceName = serviceRes.rows[0].name;
