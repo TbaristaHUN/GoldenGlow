@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="favicon_io/apple-touch-icon.png"/>
+    <link rel="stylesheet" href="shared.css" />
+    <title>Adatkezelési tájékoztató – Golden Glow</title>
+    <style>
+        main {
+            padding: 8rem 1.5rem 4rem;
+            min-height: 85vh;
+            display: flex;
+            justify-content: center;
+            background: linear-gradient(rgba(18, 18, 18, 0.88), rgba(18, 18, 18, 0.94));
+        }
+
+        .legal-card {
+            background: #1e1e1e;
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            border-radius: 14px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 780px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+            color: #f5f5f5;
+            font-family: 'Fira Sans', sans-serif;
+            line-height: 1.65;
+        }
+
+        .legal-card h1 {
+            font-family: 'Cinzel', serif;
+            color: #d4af37;
+            font-size: 1.9rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .legal-card .updated {
+            text-align: center;
+            color: #a8a8a8;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .legal-card h2 {
+            font-family: 'Cinzel', serif;
+            color: #d4af37;
+            font-size: 1.2rem;
+            margin: 1.6rem 0 0.6rem;
+        }
+
+        .legal-card p, .legal-card li {
+            color: #dcdcdc;
+            font-size: 0.96rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .legal-card ul {
+            padding-left: 1.3rem;
+        }
+
+        .legal-card a {
+            color: #d4af37;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 2rem;
+            padding: 0.75rem 1.4rem;
+            border: 1px solid #d4af37;
+            border-radius: 8px;
+            color: #d4af37;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link:hover {
+            background: #d4af37;
+            color: #121212;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div id="page-logo">
+            <a href="index.html">Golden Glow</a>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="szolgaltatasok.html">Szolgáltatásaink</a></li>
+                <li><a href="rolunk.html">Rólunk</a></li>
+                <li><a href="kapcsolat.html">Kapcsolat</a></li>
+                <li><a href="foglalas.html" style="color: #d4af37;">Időpontfoglalás</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div class="legal-card">
+            <h1>Adatkezelési tájékoztató</h1>
+            <p class="updated">Utolsó frissítés: 2026. december</p>
+
+            <h2>1. Az adatkezelő adatai</h2>
+            <p>
+                <strong>Szalon neve:</strong> Golden Glow Hair &amp; Beauty (Debrecen)<br>
+                <strong>Üzemeltető / Adatkezelő:</strong> [Cégnév / Egyéni vállalkozó neve, címe, adószáma]<br>
+                <strong>Kapcsolat / E-mail:</strong> [Kapcsolattartási e-mail cím]
+            </p>
+
+            <h2>2. Kezelt adatok köre és az adatkezelés célja</h2>
+            <p>Az online időpontfoglalás során kizárólag a szolgáltatás egyeztetéséhez, lebonyolításához és visszaigazolásához szükséges adatokat kezeljük:</p>
+            <ul>
+                <li><strong>Azonosító és kapcsolattartási adatok:</strong> teljes név, telefonszám, e-mail cím.</li>
+                <li><strong>Foglalási adatok:</strong> választott szakember, szolgáltatás, időpont, esetleges megjegyzés, valamint a lemondáshoz tartozó biztonsági token.</li>
+                <li><strong>Böngészőbeli tárolás (localStorage):</strong> a kényelmesebb visszatérés érdekében a böngészőben elmenthető a korábbi foglalás néhány adata, amely az „Adatok törlése” gombbal bármikor törölhető.</li>
+            </ul>
+
+            <h2>3. Adatfeldolgozók és technikai háttér</h2>
+            <ul>
+                <li><strong>Frontend tárhely:</strong> Netlify</li>
+                <li><strong>Backend szolgáltatás:</strong> Render</li>
+                <li><strong>Adatbázis:</strong> Neon PostgreSQL</li>
+                <li><strong>E-mail küldés:</strong> a visszaigazoló és lemondási értesítések kézbesítéséhez használt levelezőszolgáltató.</li>
+            </ul>
+
+            <h2>4. Megőrzési idő és az érintettek jogai</h2>
+            <p>
+                A foglalási adatokat a szolgáltatás teljesítéséhez, a lemondások kezeléséhez, valamint az esetleges jogi/számviteli kötelezettségek teljesítéséhez szükséges ideig őrizzük meg, illetve az automatizált adatkezelési szabályok szerint töröljük vagy anonimizáljuk.
+            </p>
+            <p>
+                Érintettként jogosult vagy tájékoztatást kérni a kezelt adataidról, kérni azok helyesbítését, törlését vagy az adatkezelés korlátozását a fenti elérhetőségen, illetve panasszal élni a Nemzeti Adatvédelmi és Információszabadság Hatóságnál (NAIH).
+            </p>
+
+            <a href="foglalas.html" class="back-link">← Vissza az időpontfoglaláshoz</a>
+        </div>
+    </main>
+
+    <footer>
+        <ul>
+            <li>
+                <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank">
+                    <img src="Photos/icons/insta.png" alt="Instagram logo">
+                </a>
+            </li>
+            <li>
+                <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank">
+                    <img src="Photos/icons/facebook.png" alt="Facebook logo">
+                </a>
+            </li>
+        </ul>
+        <p class="site-credit">A weboldalt készítette: Jenei Tibor • <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a></p>
+    </footer>
+
+</body>
+</html>
