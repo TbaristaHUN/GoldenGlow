@@ -8,15 +8,37 @@ const router = express.Router();
 
 router.get('/init-data', async (req, res) => {
     try {
-        const specialists = await pool.query('SELECT id, name, category FROM specialists WHERE is_active = TRUE ORDER BY id');
-        const services = await pool.query('SELECT id, category, name, price_text, duration_minutes FROM services ORDER BY id');
+        const specialists = await pool.query(`
+            SELECT id, name, category
+            FROM specialists
+            WHERE is_active = TRUE
+            ORDER BY id
+        `);
+
+        const services = await pool.query(`
+            SELECT
+                srv.id,
+                srv.category,
+                srv.name,
+                srv.price_text,
+                srv.duration_minutes,
+                ss.specialist_id
+            FROM specialist_services ss
+            JOIN services srv ON srv.id = ss.service_id
+            JOIN specialists sp ON sp.id = ss.specialist_id
+            WHERE sp.is_active = TRUE
+            ORDER BY ss.specialist_id, srv.id
+        `);
+
         res.json({
             specialists: specialists.rows,
             services: services.rows
         });
     } catch (err) {
         console.error('Init data hiba:', err);
-        res.status(500).json({ message: 'Nem sikerült betölteni a szalon adatait.' });
+        res.status(500).json({
+            message: 'Nem sikerült betölteni a szalon adatait.'
+        });
     }
 });
 
@@ -72,9 +94,19 @@ router.post('/', async (req, res) => {
     }
 
     try {
-        const serviceRes = await pool.query('SELECT name, duration_minutes FROM services WHERE id = $1', [serviceId]);
+        const serviceRes = await pool.query('SELECT name, duration_minutes FROM services WHERE id = $1', [serviceId]);const serviceRes = await pool.query(`
+        SELECT srv.name, srv.duration_minutes
+        FROM services srv
+        JOIN specialist_services ss ON ss.service_id = srv.id
+        JOIN specialists sp ON sp.id = ss.specialist_id
+        WHERE srv.id = $1
+        AND ss.specialist_id = $2
+        AND sp.is_active = TRUE
+        `, [serviceId, specialistId]);
         if (serviceRes.rows.length === 0) {
-            return res.status(404).json({ message: 'A kiválasztott szolgáltatás nem található.' });
+        return res.status(400).json({
+        message: 'Ez a szolgáltatás a kiválasztott szakembernél nem foglalható.'
+        });
         }
 
         const serviceName = serviceRes.rows[0].name;
