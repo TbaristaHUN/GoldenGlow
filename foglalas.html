@@ -244,6 +244,36 @@
         .btn-new-booking:hover {
             background: #444;
         }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 6.5rem 0.9rem 2.5rem;
+            }
+
+            .booking-card {
+                padding: 1.4rem 1.1rem;
+                border-radius: 12px;
+            }
+
+            .booking-card h1 {
+                font-size: 1.55rem;
+            }
+
+            .time-slots {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.5rem;
+            }
+
+            .slot-btn {
+                padding: 0.75rem 0.4rem;
+                font-size: 0.92rem;
+            }
+
+            #returningGuestBanner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
     </style>
 </head>
 <body>
@@ -268,13 +298,13 @@
             <p class="subtitle">Válassz szakembert, szolgáltatást és szabad időpontot</p>
 
             <div id="returningGuestBanner" style="display: none; background: #252525; border: 1px solid #d4af37; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; align-items: center; justify-content: space-between; gap: 10px;">
-             <span style="color: #f5f5f5; font-size: 0.9rem;">
-                 Üdv újra, <strong id="returningGuestName" style="color: #d4af37;"></strong>! Korábbi adataidat előtöltöttük.
-             </span>
-                    <button type="button" id="clearSavedGuestBtn" style="background: transparent; border: 1px solid #777; color: #ccc; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;">
-        Adatok törlése
-                    </button>
-                </div>
+                <span style="color: #f5f5f5; font-size: 0.9rem;">
+                    Üdv újra, <strong id="returningGuestName" style="color: #d4af37;"></strong>! Korábbi adataidat előtöltöttük.
+                </span>
+                <button type="button" id="clearSavedGuestBtn" style="background: transparent; border: 1px solid #777; color: #ccc; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;">
+                    Adatok törlése
+                </button>
+            </div>
 
             <form id="bookingForm">
                 <div class="form-group">
@@ -384,31 +414,31 @@
         dateInput.min = today;
 
         function populateServicesForSpecialist(specialistId) {
-        serviceSelect.replaceChildren(
-        new Option(
-            specialistId
-                ? '-- Válassz szolgáltatást --'
-                : 'Először válassz szakembert...',
-            ''
-        )
-    );
+            serviceSelect.replaceChildren(
+                new Option(
+                    specialistId
+                        ? '-- Válassz szolgáltatást --'
+                        : 'Először válassz szakembert...',
+                    ''
+                )
+            );
 
-    const filteredServices = allServices.filter(
-        service => String(service.specialist_id) === String(specialistId)
-    );
+            const filteredServices = allServices.filter(
+                service => String(service.specialist_id) === String(specialistId)
+            );
 
-    for (const service of filteredServices) {
-        const label =
-            `${service.name} (${service.price_text} • ` +
-            `${service.duration_minutes} perc)`;
+            for (const service of filteredServices) {
+                const label =
+                    `${service.name} (${service.price_text} • ` +
+                    `${service.duration_minutes} perc)`;
 
-        const option = new Option(label, String(service.id));
-        option.dataset.duration = String(service.duration_minutes);
-        serviceSelect.add(option);
-    }
+                const option = new Option(label, String(service.id));
+                option.dataset.duration = String(service.duration_minutes);
+                serviceSelect.add(option);
+            }
 
-    serviceSelect.disabled = filteredServices.length === 0;
-}
+            serviceSelect.disabled = filteredServices.length === 0;
+        }
 
         function saveGuestProfile(data) {
             localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify({
@@ -481,6 +511,30 @@
         serviceSelect.addEventListener('change', loadAvailableSlots);
         dateInput.addEventListener('change', loadAvailableSlots);
 
+        function normalizeShifts(data, date) {
+            if (Array.isArray(data.shifts) && data.shifts.length > 0) {
+                return data.shifts
+                    .map(sh => ({
+                        start: new Date(`${date}T${String(sh.start_hour).padStart(2, '0')}:00:00`),
+                        end: new Date(`${date}T${String(sh.end_hour).padStart(2, '0')}:00:00`),
+                        startHour: Number(sh.start_hour),
+                        endHour: Number(sh.end_hour)
+                    }))
+                    .filter(sh => !Number.isNaN(sh.start) && !Number.isNaN(sh.end) && sh.start < sh.end);
+            }
+
+            if (data.startHour !== undefined && data.endHour !== undefined) {
+                return [{
+                    start: new Date(`${date}T${String(data.startHour).padStart(2, '0')}:00:00`),
+                    end: new Date(`${date}T${String(data.endHour).padStart(2, '0')}:00:00`),
+                    startHour: Number(data.startHour),
+                    endHour: Number(data.endHour)
+                }];
+            }
+
+            return [];
+        }
+
         async function loadAvailableSlots() {
             const specialistId = specialistSelect.value;
             const date = dateInput.value;
@@ -497,29 +551,40 @@
                 const res = await fetch(`${API_URL}/available-slots?specialistId=${specialistId}&date=${date}`);
                 const data = await res.json();
 
-                if (!data.isOpen) {
+                const shiftBlocks = normalizeShifts(data, date);
+
+                if (!data.isOpen || shiftBlocks.length === 0) {
                     timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; font-size: 0.9rem; grid-column: 1/-1;">Ezen a napon a szakember nem fogad vendégeket. Válassz másik dátumot!</span>';
                     return;
                 }
 
-                const shiftCloseTime = new Date(`${date}T${String(data.endHour).padStart(2, '0')}:00:00`);
-                const possibleHours = [];
-                for (let h = data.startHour; h < data.endHour; h++) {
-                    possibleHours.push(`${String(h).padStart(2, '0')}:00`);
+                const hourMap = new Map();
+                for (const block of shiftBlocks) {
+                    for (let h = block.startHour; h < block.endHour; h++) {
+                        const timeStr = `${String(h).padStart(2, '0')}:00`;
+                        if (!hourMap.has(timeStr)) {
+                            hourMap.set(timeStr, timeStr);
+                        }
+                    }
                 }
+
+                const possibleHours = [...hourMap.keys()].sort();
 
                 timeSlotsContainer.innerHTML = possibleHours.map(timeStr => {
                     const slotStart = new Date(`${date}T${timeStr}:00`);
                     const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60000);
 
-                    const exceedsClosing = slotEnd > shiftCloseTime;
-                    const isOverlapping = data.busySlots.some(busy => {
+                    const fitsInsideAnyShift = shiftBlocks.some(
+                        block => slotStart >= block.start && slotEnd <= block.end
+                    );
+
+                    const isOverlapping = (data.busySlots || []).some(busy => {
                         const bStart = new Date(busy.start_time);
                         const bEnd = new Date(busy.end_time);
                         return slotStart < bEnd && slotEnd > bStart;
                     });
 
-                    const isDisabled = exceedsClosing || isOverlapping;
+                    const isDisabled = !fitsInsideAnyShift || isOverlapping;
                     return `<button type="button" class="slot-btn" ${isDisabled ? 'disabled' : ''} onclick="selectTime(this, '${timeStr}')">${timeStr}</button>`;
                 }).join('');
             } catch (err) {

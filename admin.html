@@ -30,6 +30,8 @@
 
         .btn { width: 100%; padding: 0.8rem; background: var(--gold); color: #121212; border: none; border-radius: 6px; font-weight: bold; font-size: 0.95rem; cursor: pointer; transition: 0.2s; }
         .btn:hover { background: var(--gold-hover); }
+        .btn-secondary { background: transparent; border: 1px solid var(--gold); color: var(--gold); }
+        .btn-secondary:hover { background: var(--gold); color: #121212; }
         .error-msg { color: var(--danger); margin-top: 1rem; text-align: center; font-size: 0.9rem; }
 
         .dashboard { width: 100%; max-width: 1050px; display: none; }
@@ -39,9 +41,11 @@
         .btn-logout:hover { background: var(--gold); color: #121212; }
 
         .panel-card { background: var(--card-bg); padding: 1.5rem; border-radius: 10px; margin-bottom: 1.5rem; border: 1px solid rgba(212, 175, 55, 0.2); }
-        .panel-card h2 { color: var(--gold); font-size: 1.15rem; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+        .panel-card h2 { color: var(--gold); font-size: 1.15rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px; }
+        .panel-hint { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1rem; }
 
-        .shift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; align-items: end; }
+        .shift-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; align-items: end; }
+        .shift-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
         .shift-tags { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.2rem; }
         .shift-badge { background: #2a2a2a; border: 1px solid rgba(212, 175, 55, 0.4); padding: 0.45rem 0.8rem; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 0.6rem; }
         .shift-badge button { background: none; border: none; color: var(--danger); font-weight: bold; cursor: pointer; font-size: 1rem; }
@@ -105,7 +109,8 @@
         </div>
 
         <div class="panel-card">
-            <h2>Szabad munkanap megnyitása (Nyitvatartás: 08:00 – 19:00)</h2>
+            <h2>Szabad munkaidő-blokkok megnyitása (Nyitvatartás: 08:00 – 19:00)</h2>
+            <p class="panel-hint">Egy napra több külön idősáv is felvehető (pl. 09:00–12:00 és 13:00–18:00 ebédszünet vagy elintéznivaló esetén).</p>
             <form id="shiftForm" class="shift-form">
                 <div class="form-group" style="margin-bottom:0;" id="specialistSelectWrapper">
                     <label for="shiftSpecialist">Szakember</label>
@@ -130,6 +135,8 @@
                 <div class="form-group" style="margin-bottom:0;">
                     <label for="shiftEnd">Zárás (óra)</label>
                     <select id="shiftEnd">
+                        <option value="12">12:00</option>
+                        <option value="13">13:00</option>
                         <option value="14">14:00</option>
                         <option value="15">15:00</option>
                         <option value="16">16:00</option>
@@ -138,7 +145,10 @@
                         <option value="19" selected>19:00</option>
                     </select>
                 </div>
-                <button type="submit" class="btn">Nap megnyitása</button>
+                <div class="shift-actions">
+                    <button type="submit" class="btn">Sáv hozzáadása</button>
+                    <button type="button" class="btn btn-secondary" onclick="addSplitLunchShift()">08–12 &amp; 13–19</button>
+                </div>
             </form>
 
             <div id="activeShiftsContainer" class="shift-tags"></div>
@@ -264,33 +274,54 @@
             }
         });
 
-        document.getElementById('shiftForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
+        async function createShiftBlock(specialistId, workDate, startHour, endHour) {
             const token = localStorage.getItem('gg_token');
-
-            const payload = {
-                specialistId: document.getElementById('shiftSpecialist').value,
-                workDate: document.getElementById('shiftDate').value,
-                startHour: document.getElementById('shiftStart').value,
-                endHour: document.getElementById('shiftEnd').value
-            };
-
             const res = await fetch(`${API_URL}/bookings/shifts`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`
                 },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ specialistId, workDate, startHour, endHour })
             });
-
             const data = await res.json();
-            if (res.ok) {
+            if (!res.ok) {
+                throw new Error(data.message || 'Hiba a mentéskor.');
+            }
+        }
+
+        document.getElementById('shiftForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const specialistId = document.getElementById('shiftSpecialist').value;
+            const workDate = document.getElementById('shiftDate').value;
+            const startHour = document.getElementById('shiftStart').value;
+            const endHour = document.getElementById('shiftEnd').value;
+
+            try {
+                await createShiftBlock(specialistId, workDate, startHour, endHour);
                 loadShifts();
-            } else {
-                alert(data.message || 'Hiba a mentéskor.');
+            } catch (err) {
+                alert(err.message);
             }
         });
+
+        async function addSplitLunchShift() {
+            const specialistId = document.getElementById('shiftSpecialist').value;
+            const workDate = document.getElementById('shiftDate').value;
+
+            if (!workDate) {
+                alert('Először válassz ki egy dátumot!');
+                return;
+            }
+
+            try {
+                await createShiftBlock(specialistId, workDate, 8, 12);
+                await createShiftBlock(specialistId, workDate, 13, 19);
+                loadShifts();
+            } catch (err) {
+                alert(err.message);
+            }
+        }
 
         async function loadShifts() {
             const token = localStorage.getItem('gg_token');
@@ -309,7 +340,7 @@
             container.innerHTML = shifts.map(sh => `
                 <div class="shift-badge">
                     <span><strong>${sh.specialist_name}</strong>: ${sh.work_date} (${String(sh.start_hour).padStart(2,'0')}:00 – ${String(sh.end_hour).padStart(2,'0')}:00)</span>
-                    <button title="Munkanap bezárása" onclick="deleteShift(${sh.id})">×</button>
+                    <button title="Műszaksáv törlése" onclick="deleteShift(${sh.id})">×</button>
                 </div>
             `).join('');
         }

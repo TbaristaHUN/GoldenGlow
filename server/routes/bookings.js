@@ -6,6 +6,14 @@ const { sendBookingEmails, sendCancellationEmail } = require('../utils/mailer');
 
 const router = express.Router();
 
+function isWithinAnyShift(shifts, workDate, startDate, endDate) {
+    return shifts.some((sh) => {
+        const shiftStart = new Date(`${workDate}T${String(sh.start_hour).padStart(2, '0')}:00:00.000Z`);
+        const shiftEnd = new Date(`${workDate}T${String(sh.end_hour).padStart(2, '0')}:00:00.000Z`);
+        return startDate >= shiftStart && endDate <= shiftEnd;
+    });
+}
+
 router.get('/init-data', async (req, res) => {
     try {
         const specialists = await pool.query(`
@@ -51,33 +59,37 @@ router.get('/available-slots', async (req, res) => {
 
     try {
         const shiftRes = await pool.query(
-            `SELECT start_hour, end_hour FROM specialist_shifts WHERE specialist_id = $1 AND work_date = $2`,
+            `SELECT start_hour, end_hour
+             FROM specialist_shifts
+             WHERE specialist_id = $1 AND work_date = $2
+             ORDER BY start_hour ASC, end_hour ASC`,
             [specialistId, date]
         );
 
         if (shiftRes.rows.length === 0) {
-            return res.json({ isOpen: false, slots: [] });
+            return res.json({ isOpen: false, shifts: [], slots: [], busySlots: [] });
         }
-
-        const { start_hour, end_hour } = shiftRes.rows[0];
 
         const dayStart = `${date}T00:00:00.000Z`;
         const dayEnd = `${date}T23:59:59.999Z`;
 
         const busyRes = await pool.query(
-            `SELECT start_time, end_time 
-             FROM bookings 
-             WHERE specialist_id = $1 
+            `SELECT start_time, end_time
+             FROM bookings
+             WHERE specialist_id = $1
                AND status != 'cancelled'
-               AND start_time >= $2 
+               AND start_time >= $2
                AND start_time <= $3`,
             [specialistId, dayStart, dayEnd]
         );
 
+        const firstShift = shiftRes.rows[0];
+
         res.json({
             isOpen: true,
-            startHour: start_hour,
-            endHour: end_hour,
+            startHour: firstShift.start_hour,
+            endHour: firstShift.end_hour,
+            shifts: shiftRes.rows,
             busySlots: busyRes.rows
         });
     } catch (err) {
@@ -118,16 +130,22 @@ router.post('/', async (req, res) => {
         const cancelToken = crypto.randomBytes(24).toString('hex');
 
         const shiftCheck = await pool.query(
-            `SELECT id FROM specialist_shifts WHERE specialist_id = $1 AND work_date = $2`,
+            `SELECT start_hour, end_hour
+             FROM specialist_shifts
+             WHERE specialist_id = $1 AND work_date = $2
+             ORDER BY start_hour ASC`,
             [specialistId, dateOnly]
         );
-        if (shiftCheck.rows.length === 0) {
-            return res.status(400).json({ message: 'A szakember ezen a napon nem elérhető.' });
+
+        if (shiftCheck.rows.length === 0 || !isWithinAnyShift(shiftCheck.rows, dateOnly, start, end)) {
+            return res.status(400).json({
+                message: 'A választott időpont vagy szolgáltatáshossz nem fér bele a szakember nyitott műszakaiba ezen a napon.'
+            });
         }
 
         const overlapCheck = await pool.query(
-            `SELECT id FROM bookings 
-             WHERE specialist_id = $1 
+            `SELECT id FROM bookings
+             WHERE specialist_id = $1
                AND status != 'cancelled'
                AND (start_time < $3 AND end_time > $2)`,
             [specialistId, start.toISOString(), end.toISOString()]
@@ -289,7 +307,7 @@ router.get('/shifts', authenticateToken, async (req, res) => {
             params.push(req.user.specialistId);
         }
 
-        query += ` ORDER BY sh.work_date ASC, s.name ASC`;
+        query += ` ORDER BY sh.work_date ASC, sh.start_hour ASC, s.name ASC`;
 
         const result = await pool.query(query, params);
         res.json(result.rows);
@@ -318,24 +336,23 @@ router.post('/shifts', authenticateToken, async (req, res) => {
         await pool.query(
             `INSERT INTO specialist_shifts (specialist_id, work_date, start_hour, end_hour)
              VALUES ($1, $2, $3, $4)
-             ON CONFLICT (specialist_id, work_date) 
-             DO UPDATE SET start_hour = $3, end_hour = $4`,
+             ON CONFLICT (specialist_id, work_date, start_hour, end_hour) DO NOTHING`,
             [targetSpecialistId, workDate, startH, endH]
         );
-        res.status(201).json({ message: 'Munkanap sikeresen megnyitva!' });
+        res.status(201).json({ message: 'Műszaksáv sikeresen rögzítve!' });
     } catch (err) {
         console.error('Műszak mentési hiba:', err);
-        res.status(500).json({ message: 'Hiba a munkanap mentésekor.' });
+        res.status(500).json({ message: 'Hiba a műszak mentésekor.' });
     }
 });
 
 router.delete('/shifts/:id', authenticateToken, async (req, res) => {
     try {
         await pool.query(`DELETE FROM specialist_shifts WHERE id = $1`, [req.params.id]);
-        res.json({ message: 'Munkanap törölve!' });
+        res.json({ message: 'Műszaksáv törölve!' });
     } catch (err) {
         console.error('Műszak törlési hiba:', err);
-        res.status(500).json({ message: 'Hiba a munkanap törlésekor.' });
+        res.status(500).json({ message: 'Hiba a műszak törlésekor.' });
     }
 });
 
