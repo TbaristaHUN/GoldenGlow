@@ -278,7 +278,7 @@
 </head>
 <body class="no-sticky-cta">
 
-    <header> 
+    <header>
         <div id="page-logo">
             <a href="index.html">Golden Glow</a>
         </div>
@@ -365,15 +365,19 @@
                 <div id="statusMessage" class="status-msg"></div>
             </form>
 
-            <!-- SIKERES FOGLALÁS VISSZAIGAZOLÓ KÁRTYA -->
             <div id="confirmationBox" class="confirmation-box">
                 <h2>✓ Sikeres időpontfoglalás!</h2>
                 <p style="color: #ccc; font-size: 0.95rem;">Visszaigazolást küldtünk a megadott e-mail címedre.</p>
-                
-                <div id="confirmationDetails" class="confirmation-details"></div>
+
+                <div id="confirmationDetails" class="confirmation-details">
+                    <div><strong>Vendég:</strong> <span id="confGuest"></span></div>
+                    <div><strong>Szakember:</strong> <span id="confSpecialist"></span></div>
+                    <div><strong>Szolgáltatás:</strong> <span id="confService"></span></div>
+                    <div><strong>Időpont:</strong> <span id="confDate"></span></div>
+                </div>
 
                 <a id="googleCalendarBtn" href="#" target="_blank" class="btn-calendar">+ Hozzáadás a Google Naptárhoz</a>
-                <button type="button" class="btn-new-booking" onclick="resetBookingView()">Új időpont foglalása</button>
+                <button type="button" id="newBookingBtn" class="btn-new-booking">Új időpont foglalása</button>
             </div>
         </div>
     </main>
@@ -399,6 +403,7 @@
         const SAVED_GUEST_KEY = 'goldenGlowGuestProfile';
         let allSpecialists = [];
         let allServices = [];
+        let isSubmitting = false;
 
         const bookingForm = document.getElementById('bookingForm');
         const confirmationBox = document.getElementById('confirmationBox');
@@ -428,10 +433,7 @@
             );
 
             for (const service of filteredServices) {
-                const label =
-                    `${service.name} (${service.price_text} • ` +
-                    `${service.duration_minutes} perc)`;
-
+                const label = `${service.name} (${service.price_text} • ${service.duration_minutes} perc)`;
                 const option = new Option(label, String(service.id));
                 option.dataset.duration = String(service.duration_minutes);
                 serviceSelect.add(option);
@@ -491,15 +493,22 @@
             try {
                 const res = await fetch(`${API_URL}/init-data`);
                 const data = await res.json();
-                allSpecialists = data.specialists;
-                allServices = data.services;
+                allSpecialists = data.specialists || [];
+                allServices = data.services || [];
 
-                specialistSelect.innerHTML = '<option value="">-- Válassz szakembert --</option>' +
-                    allSpecialists.map(s => `<option value="${s.id}" data-category="${s.category}">${s.name}</option>`).join('');
+                specialistSelect.replaceChildren(new Option('-- Válassz szakembert --', ''));
+                for (const s of allSpecialists) {
+                    const opt = new Option(s.name, String(s.id));
+                    opt.dataset.category = s.category;
+                    specialistSelect.add(opt);
+                }
 
                 loadGuestProfile();
+                if (specialistSelect.value && dateInput.value) {
+                    loadAvailableSlots();
+                }
             } catch (err) {
-                specialistSelect.innerHTML = '<option value="">Hiba a szerver elérésekor</option>';
+                specialistSelect.replaceChildren(new Option('Hiba a szerver elérésekor', ''));
             }
         });
 
@@ -543,12 +552,12 @@
             if (!specialistId || !date) return;
 
             const selectedServiceOpt = serviceSelect.options[serviceSelect.selectedIndex];
-            const durationMinutes = Number(selectedServiceOpt?.getAttribute('data-duration')) || 60;
+            const durationMinutes = Number(selectedServiceOpt?.dataset?.duration) || 60;
 
             timeSlotsContainer.innerHTML = '<span style="color: #888; grid-column: 1/-1;">Szabad időpontok ellenőrzése...</span>';
 
             try {
-                const res = await fetch(`${API_URL}/available-slots?specialistId=${specialistId}&date=${date}`);
+                const res = await fetch(`${API_URL}/available-slots?specialistId=${encodeURIComponent(specialistId)}&date=${encodeURIComponent(date)}`);
                 const data = await res.json();
 
                 const shiftBlocks = normalizeShifts(data, date);
@@ -558,44 +567,47 @@
                     return;
                 }
 
-                const hourMap = new Map();
+                const hourSet = new Set();
                 for (const block of shiftBlocks) {
                     for (let h = block.startHour; h < block.endHour; h++) {
-                        const timeStr = `${String(h).padStart(2, '0')}:00`;
-                        if (!hourMap.has(timeStr)) {
-                            hourMap.set(timeStr, timeStr);
-                        }
+                        hourSet.add(`${String(h).padStart(2, '0')}:00`);
                     }
                 }
 
-                const possibleHours = [...hourMap.keys()].sort();
+                const possibleHours = [...hourSet].sort();
+                const now = new Date();
 
-                timeSlotsContainer.innerHTML = possibleHours.map(timeStr => {
+                timeSlotsContainer.replaceChildren();
+                for (const timeStr of possibleHours) {
                     const slotStart = new Date(`${date}T${timeStr}:00`);
                     const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60000);
 
+                    const isPast = slotStart <= now;
                     const fitsInsideAnyShift = shiftBlocks.some(
                         block => slotStart >= block.start && slotEnd <= block.end
                     );
-
                     const isOverlapping = (data.busySlots || []).some(busy => {
                         const bStart = new Date(busy.start_time);
                         const bEnd = new Date(busy.end_time);
                         return slotStart < bEnd && slotEnd > bStart;
                     });
 
-                    const isDisabled = !fitsInsideAnyShift || isOverlapping;
-                    return `<button type="button" class="slot-btn" ${isDisabled ? 'disabled' : ''} onclick="selectTime(this, '${timeStr}')">${timeStr}</button>`;
-                }).join('');
+                    const isDisabled = isPast || !fitsInsideAnyShift || isOverlapping;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'slot-btn';
+                    btn.textContent = timeStr;
+                    btn.disabled = isDisabled;
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                        selectedTimeInput.value = timeStr;
+                    });
+                    timeSlotsContainer.appendChild(btn);
+                }
             } catch (err) {
                 timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; grid-column: 1/-1;">Hiba az idősávok betöltésekor.</span>';
             }
-        }
-
-        function selectTime(btn, timeStr) {
-            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
-            selectedTimeInput.value = timeStr;
         }
 
         function buildGoogleCalendarUrl(title, startIso, endIso, details) {
@@ -613,6 +625,8 @@
 
         bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (isSubmitting) return;
+
             statusMessage.className = 'status-msg';
             statusMessage.style.display = 'none';
 
@@ -622,6 +636,7 @@
                 return;
             }
 
+            isSubmitting = true;
             submitBtn.disabled = true;
             submitBtn.textContent = 'Foglalás rögzítése...';
 
@@ -630,11 +645,11 @@
             const payload = {
                 specialistId: Number(specialistSelect.value),
                 serviceId: Number(serviceSelect.value),
-                customerName: document.getElementById('customerName').value,
-                customerPhone: document.getElementById('customerPhone').value,
-                customerEmail: document.getElementById('customerEmail').value,
+                customerName: document.getElementById('customerName').value.trim(),
+                customerPhone: document.getElementById('customerPhone').value.trim(),
+                customerEmail: document.getElementById('customerEmail').value.trim(),
                 startTime: startTime,
-                notes: document.getElementById('notes').value
+                notes: document.getElementById('notes').value.trim()
             };
 
             try {
@@ -644,12 +659,13 @@
                     body: JSON.stringify(payload)
                 });
 
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 if (!res.ok) {
                     statusMessage.textContent = data.message || 'Hiba a foglalás során.';
                     statusMessage.classList.add('error');
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Időpont lefoglalása';
+                    if (res.status === 409) {
+                        await loadAvailableSlots();
+                    }
                     return;
                 }
 
@@ -660,12 +676,10 @@
                     hour: '2-digit', minute: '2-digit'
                 });
 
-                document.getElementById('confirmationDetails').innerHTML = `
-                    <div><strong>Vendég:</strong> ${payload.customerName}</div>
-                    <div><strong>Szakember:</strong> ${data.details.specialistName}</div>
-                    <div><strong>Szolgáltatás:</strong> ${data.details.serviceName}</div>
-                    <div><strong>Időpont:</strong> ${formattedDate}</div>
-                `;
+                document.getElementById('confGuest').textContent = payload.customerName;
+                document.getElementById('confSpecialist').textContent = data.details.specialistName;
+                document.getElementById('confService').textContent = data.details.serviceName;
+                document.getElementById('confDate').textContent = formattedDate;
 
                 document.getElementById('googleCalendarBtn').href = buildGoogleCalendarUrl(
                     `Golden Glow – ${data.details.serviceName}`,
@@ -680,6 +694,7 @@
                 statusMessage.textContent = 'Nem sikerült csatlakozni a szerverhez.';
                 statusMessage.classList.add('error');
             } finally {
+                isSubmitting = false;
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Időpont lefoglalása';
             }
@@ -687,12 +702,15 @@
 
         function resetBookingView(keepProfile = true) {
             bookingForm.reset();
+            selectedTimeInput.value = '';
             serviceSelect.disabled = true;
             timeSlotsContainer.innerHTML = '<span style="color: #888; font-size: 0.9rem; grid-column: 1/-1;">Válassz szakembert és dátumot az idősávokhoz!</span>';
             confirmationBox.style.display = 'none';
             bookingForm.style.display = 'block';
             if (keepProfile) loadGuestProfile();
         }
+
+        document.getElementById('newBookingBtn').addEventListener('click', () => resetBookingView(true));
     </script>
 </body>
 </html>

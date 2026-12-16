@@ -1,66 +1,127 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Időpont lemondása – Golden Glow</title>
-    <style>
-        body { background: #121212; color: #f5f5f5; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 1rem; }
-        .card { background: #1e1e1e; border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 12px; padding: 2.2rem; max-width: 440px; width: 100%; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        h1 { color: #d4af37; letter-spacing: 2px; font-size: 1.6rem; margin-bottom: 0.5rem; }
-        p { color: #cccccc; line-height: 1.5; margin-bottom: 1.5rem; }
-        .btn-cancel { width: 100%; padding: 0.9rem; background: #e74c3c; color: #fff; border: none; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; }
-        .btn-cancel:hover { background: #c0392b; }
-        .btn-home { display: inline-block; margin-top: 1rem; color: #d4af37; text-decoration: none; font-size: 0.95rem; }
-        .status { margin-top: 1.2rem; font-weight: bold; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Időpont lemondása – Golden Glow</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #f5f5f5;
+    }
+    .card {
+      max-width: 480px;
+      width: 100%;
+      background: #181818;
+      border: 1px solid #d4af37;
+      border-radius: 12px;
+      padding: 28px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 8px;
+      color: #d4af37;
+      letter-spacing: 1px;
+      font-size: 1.5rem;
+    }
+    p {
+      color: #dddddd;
+      line-height: 1.5;
+    }
+    button {
+      margin-top: 16px;
+      padding: 12px 22px;
+      border: none;
+      border-radius: 8px;
+      background: #d4af37;
+      color: #121212;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 18px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #252525;
+      display: none;
+    }
+    .status.ok {
+      display: block;
+      border-left: 4px solid #2ecc71;
+    }
+    .status.err {
+      display: block;
+      border-left: 4px solid #e74c3c;
+    }
+  </style>
 </head>
 <body>
-    <div class="card">
-        <h1>GOLDEN GLOW</h1>
-        <p id="descText">Biztosan szeretnéd lemondani a lefoglalt időpontodat?</p>
-        <button id="confirmBtn" class="btn-cancel" onclick="cancelMyBooking()">Igen, lemondom az időpontot</button>
-        <div id="statusMsg" class="status"></div>
-        <a href="index.html" class="btn-home">← Vissza a főoldalra</a>
-    </div>
+  <div class="card">
+    <h1>GOLDEN GLOW</h1>
+    <p id="promptText">Biztosan le szeretnéd mondani a lefoglalt időpontodat?</p>
+    <button id="cancelBtn" type="button">Időpont lemondása</button>
+    <div id="statusBox" class="status"></div>
+  </div>
 
-    <script>
-        const API_URL = 'https://goldenglow.onrender.com/api/bookings';
-        const params = new URLSearchParams(window.location.search);
-        const token = params.get('token');
+  <script>
+    const API_BASE = window.location.hostname.includes('onrender.com')
+      ? ''
+      : 'https://goldenglow.onrender.com;
 
-        if (!token) {
-            document.getElementById('descText').textContent = 'Hiányzó vagy érvénytelen lemondó hivatkozás.';
-            document.getElementById('confirmBtn').style.display = 'none';
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+
+    const promptText = document.getElementById('promptText');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const statusBox = document.getElementById('statusBox');
+
+    function showStatus(message, isError = false) {
+      statusBox.textContent = message;
+      statusBox.className = `status ${isError ? 'err' : 'ok'}`;
+    }
+
+    if (!token) {
+      cancelBtn.disabled = true;
+      showStatus('Hiányzó lemondási kód a linkből.', true);
+    }
+
+    cancelBtn.addEventListener('click', async () => {
+      if (!token) return;
+      cancelBtn.disabled = true;
+      promptText.textContent = 'Lemondás folyamatban...';
+
+      try {
+        const res = await fetch(`${API_BASE}/api/bookings/cancel-by-token/${encodeURIComponent(token)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          showStatus(data.message || 'Nem sikerült lemondani az időpontot.', true);
+          return;
         }
 
-        async function cancelMyBooking() {
-            const btn = document.getElementById('confirmBtn');
-            const status = document.getElementById('statusMsg');
-            btn.disabled = true;
-            btn.textContent = 'Lemondás folyamatban...';
-
-            try {
-                const res = await fetch(`${API_URL}/cancel-by-token/${token}`, { method: 'POST' });
-                const data = await res.json();
-
-                if (res.ok) {
-                    btn.style.display = 'none';
-                    document.getElementById('descText').style.display = 'none';
-                    status.style.color = '#2ecc71';
-                    status.textContent = data.message + ' A visszaigazolást elküldtük e-mailben.';
-                } else {
-                    btn.style.display = 'none';
-                    status.style.color = '#e74c3c';
-                    status.textContent = data.message || 'Nem sikerült lemondani az időpontot.';
-                }
-            } catch (err) {
-                btn.disabled = false;
-                btn.textContent = 'Igen, lemondom az időpontot';
-                status.style.color = '#e74c3c';
-                status.textContent = 'Hiba a szerver elérésekor. Próbáld újra!';
-            }
-        }
-    </script>
+        promptText.textContent = 'A lemondás megtörtént.';
+        showStatus(data.message || 'Időpontodat sikeresen lemondtuk!', false);
+      } catch (err) {
+        showStatus('Hálózati hiba történt a lemondás során.', true);
+        cancelBtn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
