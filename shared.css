@@ -1,3 +1,7 @@
+html {
+    scroll-behavior: smooth;
+}
+
 body {
     font-family: "Cinzel", sans-serif;
     margin: 0;
@@ -5,6 +9,7 @@ body {
     flex-direction: column;
     min-height: 100vh;
     background-color: #f9f9f9;
+    -webkit-tap-highlight-color: transparent;
 }
 
 header {
@@ -15,6 +20,9 @@ header {
     width: 100%;
     box-sizing: border-box;
     background-color: #ffffff;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+    position: relative;
+    z-index: 90;
 }
 
 ul {
@@ -25,6 +33,7 @@ ul {
 
 header ul {
     display: flex;
+    align-items: center;
 }
 
 header li {
@@ -35,14 +44,20 @@ header a {
     color: rgb(164, 139, 0);
     text-decoration: none;
     font-size: 20px;
-    font-weight: bold; 
-    padding: 12px;
+    font-weight: bold;
+    padding: 12px 14px;
     display: inline-block;
+    border-radius: 8px;
+    transition: color 0.22s ease, background-color 0.22s ease, transform 0.15s ease;
 }
 
 header nav a:hover {
     color: rgb(77, 77, 77);
     background-color: rgb(255, 251, 0);
+}
+
+header a:active {
+    transform: scale(0.96);
 }
 
 #page-logo a {
@@ -53,17 +68,23 @@ header nav a:hover {
     text-decoration: none;
     text-transform: uppercase;
     text-shadow: 1px 1px 2px rgb(0, 0, 0);
+    transition: transform 0.2s ease;
+}
+
+#page-logo a:active {
+    transform: scale(0.98);
 }
 
 main {
     flex: 1;
-    padding: 0 40px; 
+    padding: 0 40px;
     box-sizing: border-box;
+    animation: pageFadeIn 0.45s ease-out;
 }
 
 footer {
-    background: linear-gradient(70deg, rgb(24, 24, 24), rgb(25, 29 ,29));
-    padding: 20px 0;
+    background: linear-gradient(70deg, rgb(24, 24, 24), rgb(25, 29, 29));
+    padding: 24px 0;
     width: 100%;
 }
 
@@ -74,15 +95,21 @@ footer ul {
 }
 
 footer li {
-    width: 40px; 
-    height: 40px; 
+    width: 40px;
+    height: 40px;
     margin: 0 20px;
+    transition: transform 0.2s ease;
+}
+
+footer li:hover,
+footer li:active {
+    transform: translateY(-2px) scale(1.06);
 }
 
 footer img {
     width: 100%;
     height: 100%;
-    object-fit: contain; 
+    object-fit: contain;
     display: block;
 }
 
@@ -90,25 +117,34 @@ main ul, main li {
     list-style: none;
 }
 
-@media (max-width: 768px) {
-    header {
-        flex-direction: column; 
-        align-items: center;
-        text-align: center;
-        padding: 15px 0;
-    }
+footer .site-credit {
+    margin: 12px 0 0;
+    padding: 0 16px;
+    text-align: center;
+    color: #ddd;
+    font-size: 0.875rem;
+}
 
-    nav ul {
-        flex-direction: column; 
-        gap: 10px;
-        padding: 0;
-        margin-top: 10px;
-    }
+footer .footer-links {
+    width: 100%;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+footer .footer-links a {
+    color: #b8b8b8;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+footer .footer-links a:hover {
+    color: #d4af37;
+    text-decoration: underline;
 }
 
 .service-btn {
-    display: none; 
-    position: absolute; 
+    display: none;
+    position: absolute;
     width: 3rem;
     height: 2.5rem;
     background: none;
@@ -128,10 +164,160 @@ main ul, main li {
     border-radius: 2px;
 }
 
-footer .site-credit {
-    margin: 12px 0 0;
-    padding: 0 16px;
-    text-align: center;
-    color: #ddd;
-    font-size: 0.875rem;
+/* Finom megjelenési animációk */
+@keyframes pageFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mobile-sticky-cta {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    body {
+        padding-bottom: 68px; 
+    }
+
+    body.no-sticky-cta {
+        padding-bottom: 0;
+    }
+
+    header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 12px 12px 14px;
+        position: sticky;
+        top: 0;
+        backdrop-filter: blur(8px);
+        background-color: rgba(255, 255, 255, 0.96);
+    }
+
+    #page-logo a {
+        font-size: 32px;
+        padding: 4px 8px;
+    }
+
+    header nav {
+        width: 100%;
+        margin-top: 6px;
+    }
+
+    nav ul {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+        padding: 0 4px;
+        margin-top: 4px;
+    }
+
+    header li {
+        margin-left: 0;
+    }
+
+    header a {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 14px;
+        padding: 10px 8px;
+        background-color: #faf8f0;
+        border: 1px solid rgba(164, 139, 0, 0.25);
+        border-radius: 8px;
+    }
+
+    header nav a:active {
+        background-color: rgb(255, 251, 0);
+        color: rgb(50, 50, 50);
+    }
+
+    main {
+        padding: 0 16px;
+    }
+
+    footer {
+        padding: 22px 0 28px;
+    }
+
+    .mobile-sticky-cta {
+        display: flex;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 100;
+        padding: 10px 14px;
+        background: rgba(18, 18, 18, 0.94);
+        backdrop-filter: blur(10px);
+        border-top: 1px solid rgba(212, 175, 55, 0.45);
+        box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    body.no-sticky-cta .mobile-sticky-cta {
+        display: none;
+    }
+
+    .mobile-sticky-cta a {
+        width: 100%;
+        text-align: center;
+        padding: 13px 16px;
+        background: linear-gradient(135deg, #d4af37, #e5c453);
+        color: #121212;
+        font-family: "Cinzel", sans-serif;
+        font-weight: 800;
+        font-size: 15px;
+        letter-spacing: 0.8px;
+        text-decoration: none;
+        text-transform: uppercase;
+        border-radius: 9px;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);
+        transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .mobile-sticky-cta a:active {
+        transform: scale(0.97);
+        filter: brightness(0.95);
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    header {
+        padding: 12px 28px;
+    }
+
+    #page-logo a {
+        font-size: 34px;
+        padding: 6px;
+        white-space: nowrap;
+        color: #b8962e;
+        text-shadow: none;
+    }
+
+    header li {
+        margin-left: 8px;
+    }
+
+    header a {
+        font-size: 15px;
+        padding: 8px 10px;
+        white-space: nowrap;
+    }
 }

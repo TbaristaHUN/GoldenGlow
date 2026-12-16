@@ -8,6 +8,128 @@
     <link rel="stylesheet" href="shared.css" />
     <link rel="stylesheet" href="styles.css" />
     <title>Golden Glow</title>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        body {
+            height: 100dvh;
+            padding-bottom: 0 !important;
+        }
+
+        main {
+            flex: 1;
+            min-height: 0;
+            padding: 0 !important;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #hero {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .mobile-sticky-cta {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 8px 10px;
+            }
+
+            #page-logo a {
+                font-size: 24px;
+                padding: 2px 6px;
+            }
+
+            header nav {
+                margin-top: 2px;
+            }
+
+            nav ul {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 4px 8px;
+                margin-top: 0;
+            }
+
+            header a {
+                font-size: 12px;
+                padding: 6px 8px;
+                width: auto;
+                background-color: transparent;
+                border: none;
+            }
+
+            .hero-content h1 {
+                font-size: 1.75rem;
+                margin-bottom: 0.4rem;
+            }
+
+            .hero-content p {
+                font-size: 0.9rem;
+                margin-bottom: 0.9rem;
+            }
+
+            footer {
+                padding: 10px 0 12px;
+            }
+
+            footer li {
+                width: 28px;
+                height: 28px;
+                margin: 0 12px;
+            }
+
+            footer .footer-links {
+                font-size: 0.75rem;
+                margin: 0.2rem 0 !important;
+            }
+
+            footer .site-credit {
+                font-size: 0.72rem;
+                margin-top: 0.2rem !important;
+            }
+        } /* <--- Itt zárul le a mobil nézet! */
+
+        /* <--- És itt kezdődik külön a tablet / iPad Pro nézet! */
+        @media (min-width: 769px) and (max-width: 1100px) {
+            header {
+                padding: 12px 28px;
+            }
+
+            #page-logo a {
+                font-size: 34px;
+                padding: 6px;
+                white-space: nowrap;
+                color: #b8962e;
+                text-shadow: none;
+            }
+
+            header li {
+                margin-left: 8px;
+            }
+
+            header a {
+                font-size: 15px;
+                padding: 8px 10px;
+                white-space: nowrap;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -24,10 +146,10 @@
             </ul>
         </nav>
         <a href="" class="service-btn">
-        <span></span>
-        <span></span>
-        <span></span>
-       </a>
+            <span></span>
+            <span></span>
+            <span></span>
+        </a>
     </header>
 
     <main>
@@ -41,27 +163,27 @@
     </main>
 
     <footer>
-    <ul>
-        <li>
-            <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank" rel="noopener noreferrer">
-                <img src="Photos/icons/insta.png" alt="Instagram logo">
-            </a>
-        </li>
-        <li>
-            <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank" rel="noopener noreferrer">
-                <img src="Photos/icons/facebook.png" alt="Facebook logo">
-            </a>
-        </li>
-    </ul>
-    <p class="footer-links" style="text-align: center; margin: 0.45rem 0 0.25rem;">
-        <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a>
-    </p>
-    <p class="footer-links" style="text-align: center; margin: 0.25rem 0 0.55rem;">
-        <a href="admin.html" style="color: #a0a0a0;">Dolgozói belépés</a>
-    </p>
-    <p class="site-credit" style="text-align: center; margin: 0;">
-        A weboldalt készítette: Jenei Tibor
-    </p>
+        <ul>
+            <li>
+                <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/insta.png" alt="Instagram logo">
+                </a>
+            </li>
+            <li>
+                <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/facebook.png" alt="Facebook logo">
+                </a>
+            </li>
+        </ul>
+        <p class="footer-links" style="text-align: center; margin: 0.45rem 0 0.25rem;">
+            <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a>
+        </p>
+        <p class="footer-links" style="text-align: center; margin: 0.25rem 0 0.55rem;">
+            <a href="admin.html" style="color: #a0a0a0;">Dolgozói belépés</a>
+        </p>
+        <p class="site-credit" style="text-align: center; margin: 0;">
+            A weboldalt készítette: Jenei Tibor
+        </p>
     </footer>
 
 </body>

@@ -105,8 +105,12 @@ router.post('/', async (req, res) => {
         return res.status(400).json({ message: 'Minden kötelező mezőt ki kell tölteni!' });
     }
 
+    const client = await pool.connect();
+
     try {
-        const serviceRes = await pool.query(`
+        await client.query('BEGIN');
+
+        const serviceRes = await client.query(`
             SELECT srv.name, srv.duration_minutes
             FROM services srv
             JOIN specialist_services ss ON ss.service_id = srv.id
@@ -117,6 +121,7 @@ router.post('/', async (req, res) => {
         `, [serviceId, specialistId]);
 
         if (serviceRes.rows.length === 0) {
+            await client.query('ROLLBACK');
             return res.status(400).json({
                 message: 'Ez a szolgáltatás a kiválasztott szakembernél nem foglalható.'
             });
@@ -125,11 +130,17 @@ router.post('/', async (req, res) => {
         const serviceName = serviceRes.rows[0].name;
         const durationMinutes = serviceRes.rows[0].duration_minutes;
         const start = new Date(startTime);
+
+        if (Number.isNaN(start.getTime())) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'Érvénytelen kezdési időpont.' });
+        }
+
         const end = new Date(start.getTime() + durationMinutes * 60000);
         const dateOnly = start.toISOString().split('T')[0];
         const cancelToken = crypto.randomBytes(24).toString('hex');
 
-        const shiftCheck = await pool.query(
+        const shiftCheck = await client.query(
             `SELECT start_hour, end_hour
              FROM specialist_shifts
              WHERE specialist_id = $1 AND work_date = $2
@@ -138,24 +149,27 @@ router.post('/', async (req, res) => {
         );
 
         if (shiftCheck.rows.length === 0 || !isWithinAnyShift(shiftCheck.rows, dateOnly, start, end)) {
+            await client.query('ROLLBACK');
             return res.status(400).json({
                 message: 'A választott időpont vagy szolgáltatáshossz nem fér bele a szakember nyitott műszakaiba ezen a napon.'
             });
         }
 
-        const overlapCheck = await pool.query(
+        const overlapCheck = await client.query(
             `SELECT id FROM bookings
              WHERE specialist_id = $1
                AND status != 'cancelled'
-               AND (start_time < $3 AND end_time > $2)`,
+               AND (start_time < $3 AND end_time > $2)
+             FOR UPDATE`,
             [specialistId, start.toISOString(), end.toISOString()]
         );
 
         if (overlapCheck.rows.length > 0) {
+            await client.query('ROLLBACK');
             return res.status(409).json({ message: 'Sajnos ez az időpont időközben foglalt lett. Válassz másikat!' });
         }
 
-        const insertRes = await pool.query(
+        const insertRes = await client.query(
             `INSERT INTO bookings (specialist_id, service_id, customer_name, customer_phone, customer_email, start_time, end_time, notes, cancel_token)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
              RETURNING *`,
@@ -172,7 +186,7 @@ router.post('/', async (req, res) => {
             ]
         );
 
-        const specInfo = await pool.query(
+        const specInfo = await client.query(
             `SELECT s.name AS specialist_name, u.email AS specialist_email
              FROM specialists s
              LEFT JOIN users u ON u.specialist_id = s.id
@@ -180,6 +194,8 @@ router.post('/', async (req, res) => {
              LIMIT 1`,
             [specialistId]
         );
+
+        await client.query('COMMIT');
 
         const specialistName = specInfo.rows[0]?.specialist_name || 'Szakember';
         const specialistEmail = specInfo.rows[0]?.specialist_email || null;
@@ -209,8 +225,13 @@ router.post('/', async (req, res) => {
         });
 
     } catch (err) {
+        try {
+            await client.query('ROLLBACK');
+        } catch (_) {}
         console.error('Foglalás mentési hiba:', err);
         res.status(500).json({ message: 'Szerverhiba a foglalás mentésekor.' });
+    } finally {
+        client.release();
     }
 });
 
