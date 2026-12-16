@@ -1,20 +1,6 @@
-const nodemailer = require('nodemailer');
-
 const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://goldenglow.onrender.com';
-
-const transporter = nodemailer.createTransport({
-    host: 'smtp.gmail.com',
-    port: 587,
-    secure: false,
-    requireTLS: true,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    }
-});
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
+const FROM_ADDRESS = process.env.RESEND_FROM || 'Golden Glow Szalon <onboarding@resend.dev>';
 
 function buildGoogleCalendarUrl(title, startIso, endIso, details) {
     const formatCalDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
@@ -44,29 +30,49 @@ function getStaffTargetEmail(specialistEmail) {
     if (specialistEmail && !specialistEmail.endsWith('@goldenglow.hu')) {
         return specialistEmail;
     }
-    return process.env.EMAIL_USER;
+    return process.env.STAFF_NOTIFY_EMAIL || process.env.EMAIL_USER || null;
+}
+
+async function sendViaResend({ to, subject, html }) {
+    if (!RESEND_API_KEY) {
+        console.log('E-mail küldés kihagyva: hiányzik a RESEND_API_KEY környezeti változó!');
+        return;
+    }
+    if (!to) return;
+
+    const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${RESEND_API_KEY}`,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            from: FROM_ADDRESS,
+            to: Array.isArray(to) ? to : [to],
+            subject,
+            html
+        })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(`Resend API hiba (${res.status}): ${JSON.stringify(data)}`);
+    }
+    console.log('E-mail sikeresen elküldve (Resend ID):', data.id);
 }
 
 async function sendBookingEmails({ customerName, customerEmail, customerPhone, specialistName, specialistEmail, serviceName, startTime, endTime, notes, cancelToken }) {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-        console.log('E-mail küldés kihagyva: hiányzik az EMAIL_USER vagy EMAIL_PASS környezeti változó!');
-        return;
-    }
-
     const formattedDate = formatBudapestDate(startTime);
-
     const calendarUrl = endTime
         ? buildGoogleCalendarUrl(`Golden Glow – ${serviceName}`, startTime, endTime, `Szakember: ${specialistName}`)
         : null;
-
     const cancelUrl = cancelToken
         ? `${FRONTEND_BASE_URL}/lemondas.html?token=${cancelToken}`
         : null;
 
     if (customerEmail) {
         try {
-            const guestInfo = await transporter.sendMail({
-                from: `"Golden Glow Szalon" <${process.env.EMAIL_USER}>`,
+            await sendViaResend({
                 to: customerEmail,
                 subject: `Időpont visszaigazolás – Golden Glow (${formattedDate})`,
                 html: `
@@ -92,7 +98,6 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
                     </div>
                 `
             });
-            console.log('Vendég e-mail sikeresen elküldve:', guestInfo.response);
         } catch (err) {
             console.error('Vendég visszaigazoló e-mail hiba:', err);
         }
@@ -101,8 +106,7 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
     const targetStaffEmail = getStaffTargetEmail(specialistEmail);
     if (targetStaffEmail) {
         try {
-            const staffInfo = await transporter.sendMail({
-                from: `"Golden Glow Foglalási Rendszer" <${process.env.EMAIL_USER}>`,
+            await sendViaResend({
                 to: targetStaffEmail,
                 subject: `Új foglalás (${specialistName}): ${customerName} – ${formattedDate}`,
                 html: `
@@ -118,7 +122,6 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
                     </div>
                 `
             });
-            console.log('Szakember e-mail sikeresen elküldve:', staffInfo.response);
         } catch (err) {
             console.error('Szakember értesítő e-mail hiba:', err);
         }
@@ -126,14 +129,11 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
 }
 
 async function sendCancellationEmail({ customerName, customerEmail, specialistName, specialistEmail, serviceName, startTime }) {
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return;
-
     const formattedDate = formatBudapestDate(startTime);
 
     if (customerEmail) {
         try {
-            await transporter.sendMail({
-                from: `"Golden Glow Szalon" <${process.env.EMAIL_USER}>`,
+            await sendViaResend({
                 to: customerEmail,
                 subject: `Időpont törlése – Golden Glow (${formattedDate})`,
                 html: `
@@ -159,8 +159,7 @@ async function sendCancellationEmail({ customerName, customerEmail, specialistNa
     const targetStaffEmail = getStaffTargetEmail(specialistEmail);
     if (targetStaffEmail) {
         try {
-            await transporter.sendMail({
-                from: `"Golden Glow Foglalási Rendszer" <${process.env.EMAIL_USER}>`,
+            await sendViaResend({
                 to: targetStaffEmail,
                 subject: `Időpont törölve (${specialistName}): ${customerName} – ${formattedDate}`,
                 html: `
