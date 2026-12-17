@@ -77,7 +77,9 @@
   </div>
 
   <script>
-    const cancelUrl = `https://goldenglow.onrender.com/lemondas.html?token=${token}`;
+    const API_BASE = window.location.hostname.includes('onrender.com')
+      ? ''
+      : 'https://goldenglow.onrender.com';
 
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
