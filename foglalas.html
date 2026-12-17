@@ -544,15 +544,6 @@
             return [];
         }
 
-        PS C:\Users\Tibi\Documents\GoldenGlow-main\GoldenGlow-main> git add .
-git : The term 'git' is not recognized as the name of a cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was included, verify that the path is correct and try again.
-At line:1 char:1
-+ git add .
-+ ~~~
-    + CategoryInfo          : ObjectNotFound: (git:String) [], CommandNotFoundException
-    + FullyQualifiedErrorId : CommandNotFoundException
- 
-
         function buildGoogleCalendarUrl(title, startIso, endIso, details) {
             const formatCalDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
             const dates = `${formatCalDate(startIso)}/${formatCalDate(endIso)}`;
