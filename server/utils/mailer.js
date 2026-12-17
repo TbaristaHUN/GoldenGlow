@@ -1,4 +1,4 @@
-const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://goldenglow.onrender.com';
+const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://annaszalon.netlify.app';
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = process.env.RESEND_FROM || 'Golden Glow Szalon <onboarding@resend.dev>';
 
