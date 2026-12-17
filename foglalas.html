@@ -489,6 +489,112 @@
             resetBookingView(false);
         });
 
+        function normalizeShifts(data, date) {
+            if (Array.isArray(data.shifts) && data.shifts.length > 0) {
+                return data.shifts
+                    .map(sh => ({
+                        start: new Date(`${date}T${String(sh.start_hour).padStart(2, '0')}:00:00`),
+                        end: new Date(`${date}T${String(sh.end_hour).padStart(2, '0')}:00:00`),
+                        startHour: Number(sh.start_hour),
+                        endHour: Number(sh.end_hour)
+                    }))
+                    .filter(sh => !Number.isNaN(sh.start) && !Number.isNaN(sh.end) && sh.start < sh.end);
+            }
+
+            if (data.startHour !== undefined && data.endHour !== undefined) {
+                return [{
+                    start: new Date(`${date}T${String(data.startHour).padStart(2, '0')}:00:00`),
+                    end: new Date(`${date}T${String(data.endHour).padStart(2, '0')}:00:00`),
+                    startHour: Number(data.startHour),
+                    endHour: Number(data.endHour)
+                }];
+            }
+
+            return [];
+        }
+
+        async function loadAvailableSlots() {
+            const specialistId = specialistSelect.value;
+            const date = dateInput.value;
+            selectedTimeInput.value = '';
+
+            if (!specialistId || !date) {
+                timeSlotsContainer.innerHTML = '<span style="color: #888; font-size: 0.9rem; grid-column: 1/-1;">Válassz szakembert és dátumot az idősávokhoz!</span>';
+                return;
+            }
+
+            const selectedServiceOpt = serviceSelect.options[serviceSelect.selectedIndex];
+            const durationMinutes = Number(selectedServiceOpt?.dataset?.duration) || 60;
+            const stepMinutes = 30;
+
+            timeSlotsContainer.innerHTML = '<span style="color: #888; grid-column: 1/-1;">Szabad időpontok ellenőrzése...</span>';
+
+            try {
+                const res = await fetch(`${API_URL}/available-slots?specialistId=${encodeURIComponent(specialistId)}&date=${encodeURIComponent(date)}`);
+                const data = await res.json();
+
+                const shiftBlocks = normalizeShifts(data, date);
+
+                if (!data.isOpen || shiftBlocks.length === 0) {
+                    timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; font-size: 0.9rem; grid-column: 1/-1;">Ezen a napon a szakember nem fogad vendégeket. Válassz másik dátumot!</span>';
+                    return;
+                }
+
+                const minuteSet = new Set();
+                for (const block of shiftBlocks) {
+                    const startMin = block.startHour * 60;
+                    const endMin = block.endHour * 60;
+                    for (let m = startMin; m + durationMinutes <= endMin; m += stepMinutes) {
+                        minuteSet.add(m);
+                    }
+                }
+
+                const possibleMinutes = [...minuteSet].sort((a, b) => a - b);
+                const now = new Date();
+
+                timeSlotsContainer.replaceChildren();
+
+                if (possibleMinutes.length === 0) {
+                    timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; font-size: 0.9rem; grid-column: 1/-1;">Erre a napra nincs elég szabad időkeret a kiválasztott kezeléshez.</span>';
+                    return;
+                }
+
+                for (const totalMin of possibleMinutes) {
+                    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+                    const mm = String(totalMin % 60).padStart(2, '0');
+                    const timeStr = `${hh}:${mm}`;
+
+                    const slotStart = new Date(`${date}T${timeStr}:00`);
+                    const slotEnd = new Date(slotStart.getTime() + durationMinutes * 60000);
+
+                    const isPast = slotStart <= now;
+                    const fitsInsideAnyShift = shiftBlocks.some(
+                        block => slotStart >= block.start && slotEnd <= block.end
+                    );
+                    const isOverlapping = (data.busySlots || []).some(busy => {
+                        const bStart = new Date(busy.start_time);
+                        const bEnd = new Date(busy.end_time);
+                        return slotStart < bEnd && slotEnd > bStart;
+                    });
+
+                    const isDisabled = isPast || !fitsInsideAnyShift || isOverlapping;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'slot-btn';
+                    btn.textContent = timeStr;
+                    btn.disabled = isDisabled;
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                        selectedTimeInput.value = timeStr;
+                    });
+                    timeSlotsContainer.appendChild(btn);
+                }
+            } catch (err) {
+                timeSlotsContainer.innerHTML = '<span style="color: #e74c3c; grid-column: 1/-1;">Hiba az idősávok betöltésekor.</span>';
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             try {
                 const res = await fetch(`${API_URL}/init-data`);
@@ -519,30 +625,6 @@
 
         serviceSelect.addEventListener('change', loadAvailableSlots);
         dateInput.addEventListener('change', loadAvailableSlots);
-
-        function normalizeShifts(data, date) {
-            if (Array.isArray(data.shifts) && data.shifts.length > 0) {
-                return data.shifts
-                    .map(sh => ({
-                        start: new Date(`${date}T${String(sh.start_hour).padStart(2, '0')}:00:00`),
-                        end: new Date(`${date}T${String(sh.end_hour).padStart(2, '0')}:00:00`),
-                        startHour: Number(sh.start_hour),
-                        endHour: Number(sh.end_hour)
-                    }))
-                    .filter(sh => !Number.isNaN(sh.start) && !Number.isNaN(sh.end) && sh.start < sh.end);
-            }
-
-            if (data.startHour !== undefined && data.endHour !== undefined) {
-                return [{
-                    start: new Date(`${date}T${String(data.startHour).padStart(2, '0')}:00:00`),
-                    end: new Date(`${date}T${String(data.endHour).padStart(2, '0')}:00:00`),
-                    startHour: Number(data.startHour),
-                    endHour: Number(data.endHour)
-                }];
-            }
-
-            return [];
-        }
 
         function buildGoogleCalendarUrl(title, startIso, endIso, details) {
             const formatCalDate = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
