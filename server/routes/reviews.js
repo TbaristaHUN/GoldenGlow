@@ -195,14 +195,14 @@ router.patch('/admin/:id', requireAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
     const { status } = req.body;
-    if (!['approved', 'rejected', 'pending'].includes(status)) {
+    if (!Number.isInteger(id) || !['approved', 'rejected', 'pending'].includes(status)) {
       return res.status(400).json({ message: 'Érvénytelen státusz.' });
     }
 
     const result = await pool.query(
       `UPDATE reviews
-       SET status = $1,
-           approved_at = CASE WHEN $1 = 'approved' THEN NOW() ELSE NULL END
+       SET status = $1::varchar,
+           approved_at = CASE WHEN $1::varchar = 'approved' THEN NOW() ELSE NULL END
        WHERE id = $2
        RETURNING id, status, approved_at`,
       [status, id]
