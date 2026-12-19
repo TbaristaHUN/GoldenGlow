@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Értékelés – Golden Glow</title>
+  <link rel="stylesheet" href="shared.css" />
+  <style>
+    .review-card { max-width: 520px; margin: 48px auto; padding: 24px; border-radius: 12px; background: #1e1e1e; color: #f5f5f5; }
+    .stars { display: flex; gap: 8px; font-size: 28px; cursor: pointer; margin: 12px 0; }
+    .star { color: #555; user-select: none; }
+    .star.active { color: #f5c518; }
+    textarea { width: 100%; min-height: 110px; padding: 10px; border-radius: 8px; border: 1px solid #444; background: #121212; color: #fff; box-sizing: border-box; }
+    button { margin-top: 14px; width: 100%; padding: 12px; border: none; border-radius: 8px; background: #f5c518; color: #111; font-weight: bold; cursor: pointer; }
+    .status { margin-top: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="review-card">
+    <h1>Hogy érezted magad nálunk?</h1>
+    <p id="serviceInfo">Link ellenőrzése...</p>
+
+    <form id="reviewForm" hidden>
+      <div class="stars" id="starContainer" aria-label="Értékelés csillagokkal">
+        <span class="star" data-value="1">★</span>
+        <span class="star" data-value="2">★</span>
+        <span class="star" data-value="3">★</span>
+        <span class="star" data-value="4">★</span>
+        <span class="star" data-value="5">★</span>
+      </div>
+
+      <label for="comment">Vélemény (opcionális)</label>
+      <textarea id="comment" maxlength="1000" placeholder="Írd meg röviden a tapasztalataidat..."></textarea>
+
+      <button type="submit">Vélemény beküldése</button>
+    </form>
+
+    <p class="status" id="statusMsg"></p>
+  </main>
+
+  <script>
+    const API_BASE =
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+        ? 'http://localhost:3000'
+        : 'https://goldenglow.onrender.com';
+
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const serviceInfo = document.getElementById('serviceInfo');
+    const form = document.getElementById('reviewForm');
+    const statusMsg = document.getElementById('statusMsg');
+    const stars = document.querySelectorAll('.star');
+    let selectedRating = 0;
+
+    stars.forEach((star) => {
+      star.addEventListener('click', () => {
+        selectedRating = Number(star.dataset.value);
+        stars.forEach((s) => s.classList.toggle('active', Number(s.dataset.value) <= selectedRating));
+      });
+    });
+
+    async function init() {
+      if (!token) {
+        serviceInfo.textContent = 'Hiányzik az értékelési token a linkből.';
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          serviceInfo.textContent = data.message || 'Érvénytelen link.';
+          return;
+        }
+        serviceInfo.textContent = `Szolgáltatás: ${data.serviceName || ''}${data.specialistName ? ' – ' + data.specialistName : ''}`;
+        form.hidden = false;
+      } catch {
+        serviceInfo.textContent = 'Nem sikerült kapcsolódni a szerverhez.';
+      }
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedRating) {
+        statusMsg.textContent = 'Kérlek válassz csillagos értékelést!';
+        return;
+      }
+      statusMsg.textContent = 'Küldés...';
+      try {
+        const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            rating: selectedRating,
+            comment: document.getElementById('comment').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        statusMsg.textContent = data.message || (res.ok ? 'Köszönjük!' : 'Hiba történt.');
+        if (res.ok) form.hidden = true;
+      } catch {
+        statusMsg.textContent = 'Hálózati hiba a beküldéskor.';
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

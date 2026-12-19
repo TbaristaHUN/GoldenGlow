@@ -1,4 +1,4 @@
-const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://annaszalon.netlify.app';
+const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://goldenglow.jtibor9206.workers.dev';
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = process.env.RESEND_FROM || 'Golden Glow Szalon <onboarding@resend.dev>';
 
@@ -178,4 +178,31 @@ async function sendCancellationEmail({ customerName, customerEmail, specialistNa
     }
 }
 
-module.exports = { sendBookingEmails, sendCancellationEmail };
+async function sendReviewRequestEmail({ to, customerName, serviceName, token }) {
+    const baseUrl = process.env.FRONTEND_URL || FRONTEND_BASE_URL;
+    const reviewUrl = `${baseUrl}/velemeny.html?token=${encodeURIComponent(token)}`;
+
+    await sendViaResend({
+        to,
+        subject: 'Hogy tetszett a kezelés? – Golden Glow',
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 550px; margin: auto; border: 1px solid #d4af37; border-radius: 10px; padding: 24px; background: #181818; color: #f5f5f5;">
+                <h2 style="color: #d4af37; text-align: center; letter-spacing: 1px;">GOLDEN GLOW</h2>
+                <p>Kedves <strong>${customerName || 'Vendégünk'}</strong>!</p>
+                <p>Köszönjük, hogy ellátogattál hozzánk (<strong>${serviceName || 'szolgáltatás'}</strong>). Nagyon örülnénk egy rövid visszajelzésnek!</p>
+                <div style="text-align: center; margin: 20px 0;">
+                    <a href="${reviewUrl}" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">Értékelés megadása</a>
+                </div>
+                <p style="font-size: 0.85rem; color: #bbbbbb;">
+                    A visszajelzés önkéntes, és csak jóváhagyás után jelenik meg (keresztnévvel és vezetéknév-kezdőbetűvel). A link 14 napig érvényes.
+                </p>
+            </div>
+        `
+    });
+}
+
+module.exports = {
+    sendBookingEmails,
+    sendCancellationEmail,
+    sendReviewRequestEmail
+};
