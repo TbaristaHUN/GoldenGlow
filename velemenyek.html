@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vélemények – Golden Glow</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1b1b1b;
+      --card-border: rgba(212, 175, 55, 0.25);
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --text: #f5f5f5;
+      --muted: #b3b3b3;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #231e10 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+      background: rgba(18, 18, 18, 0.85);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      color: var(--gold);
+      text-decoration: none;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-size: 1rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.92rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 36px 20px 64px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font-size: clamp(1.7rem, 3.5vw, 2.4rem);
+      letter-spacing: 0.5px;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 600px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+
+    .summary-score {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .summary-score .avg {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .summary-score .count {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: #141414;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stars {
+      color: var(--gold);
+      font-size: 1.05rem;
+      letter-spacing: 1px;
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .comment {
+      margin: 0;
+      color: var(--text);
+      line-height: 1.55;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .meta {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.88rem;
+    }
+
+    .author {
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .service {
+      color: var(--muted);
+    }
+
+    .state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">GOLDEN GLOW</a>
+      <nav class="nav-links">
+        <a href="./index.html">Főoldal</a>
+        <a href="./foglalas.html">Időpontfoglalás</a>
+        <a class="active" href="./velemenyek.html">Vélemények</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Vendégvélemények</h1>
+      <p>Csak ellenőrzött, jóváhagyott visszajelzések jelennek meg a nálunk járt vendégektől.</p>
+    </section>
+
+    <section class="summary-bar" aria-live="polite">
+      <div class="summary-score">
+        <span class="avg" id="avgScore">–</span>
+        <span class="stars" id="avgStars"></span>
+        <span class="count" id="reviewCount">Betöltés...</span>
+      </div>
+      <div class="filters">
+        <select id="specialistFilter" aria-label="Szűrés szakemberre">
+          <option value="">Minden szakember</option>
+        </select>
+        <select id="serviceFilter" aria-label="Szűrés szolgáltatásra">
+          <option value="">Minden szolgáltatás</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="reviewsContainer" class="grid" aria-live="polite">
+      <div class="state">Vélemények betöltése...</div>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = 'https://goldenglow.onrender.com';
+    const reviewsContainer = document.getElementById('reviewsContainer');
+    const specialistFilter = document.getElementById('specialistFilter');
+    const serviceFilter = document.getElementById('serviceFilter');
+    const avgScoreEl = document.getElementById('avgScore');
+    const avgStarsEl = document.getElementById('avgStars');
+    const reviewCountEl = document.getElementById('reviewCount');
+
+    let allReviews = [];
+
+    function renderStars(rating) {
+      const safe = Math.max(0, Math.min(5, Number(rating) || 0));
+      return '★'.repeat(safe) + '☆'.repeat(5 - safe);
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('hu-HU', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+    }
+
+    function populateFilters(items) {
+      const specialists = [...new Set(items.map(r => r.specialist_name).filter(Boolean))].sort();
+      const services = [...new Set(items.map(r => r.service_name).filter(Boolean))].sort();
+
+      specialistFilter.innerHTML = '<option value="">Minden szakember</option>';
+      for (const sp of specialists) {
+        const opt = document.createElement('option');
+        opt.value = sp;
+        opt.textContent = sp;
+        specialistFilter.appendChild(opt);
+      }
+
+      serviceFilter.innerHTML = '<option value="">Minden szolgáltatás</option>';
+      for (const sv of services) {
+        const opt = document.createElement('option');
+        opt.value = sv;
+        opt.textContent = sv;
+        serviceFilter.appendChild(opt);
+      }
+    }
+
+    function updateSummary(items) {
+      if (!items.length) {
+        avgScoreEl.textContent = '–';
+        avgStarsEl.textContent = '';
+        reviewCountEl.textContent = 'Még nincs jóváhagyott vélemény';
+        return;
+      }
+      const sum = items.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+      const avg = sum / items.length;
+      avgScoreEl.textContent = avg.toFixed(1);
+      avgStarsEl.textContent = renderStars(Math.round(avg));
+      reviewCountEl.textContent = `${items.length} jóváhagyott értékelés`;
+    }
+
+    function renderReviews() {
+      const spVal = specialistFilter.value;
+      const svVal = serviceFilter.value;
+
+      const filtered = allReviews.filter(r => {
+        if (spVal && r.specialist_name !== spVal) return false;
+        if (svVal && r.service_name !== svVal) return false;
+        return true;
+      });
+
+      updateSummary(filtered);
+      reviewsContainer.innerHTML = '';
+
+      if (!filtered.length) {
+        reviewsContainer.className = '';
+        const state = document.createElement('div');
+        state.className = 'state';
+        state.textContent = 'A kiválasztott szűrővel jelenleg nincs megjeleníthető vélemény.';
+        reviewsContainer.appendChild(state);
+        return;
+      }
+
+      reviewsContainer.className = 'grid';
+
+      for (const r of filtered) {
+        const card = document.createElement('article');
+        card.className = 'card';
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+
+        const stars = document.createElement('span');
+        stars.className = 'stars';
+        stars.textContent = renderStars(r.rating);
+
+        const date = document.createElement('span');
+        date.className = 'date';
+        date.textContent = formatDate(r.approved_at);
+
+        top.append(stars, date);
+
+        const comment = document.createElement('p');
+        comment.className = 'comment';
+        comment.textContent = r.comment || '';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+
+        const author = document.createElement('span');
+        author.className = 'author';
+        author.textContent = r.author_display || 'Vendég';
+
+        const service = document.createElement('span');
+        service.className = 'service';
+        const parts = [r.service_name, r.specialist_name].filter(Boolean);
+        service.textContent = parts.join(' – ');
+
+        meta.append(author, service);
+        card.append(top, comment, meta);
+        reviewsContainer.appendChild(card);
+      }
+    }
+
+    async function loadReviews() {
+      try {
+        const res = await fetch(`${API_BASE}/api/reviews`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        allReviews = Array.isArray(data) ? data : [];
+        populateFilters(allReviews);
+        renderReviews();
+      } catch (err) {
+        console.error('Vélemények betöltési hiba:', err);
+        reviewsContainer.className = '';
+        reviewsContainer.innerHTML = '';
+        const state = document.createElement('div');
+        state.className = 'state';
+        state.textContent = 'Nem sikerült betölteni a véleményeket. Kérjük, próbáld újra később.';
+        reviewsContainer.appendChild(state);
+        reviewCountEl.textContent = 'Betöltési hiba';
+      }
+    }
+
+    specialistFilter.addEventListener('change', renderReviews);
+    serviceFilter.addEventListener('change', renderReviews);
+    loadReviews();
+  </script>
+</body>
+</html>

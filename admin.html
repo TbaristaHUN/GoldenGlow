@@ -13,6 +13,7 @@
             --text-light: #f5f5f5;
             --text-muted: #a0a0a0;
             --danger: #e74c3c;
+            --success: #2ecc71;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -50,15 +51,26 @@
         .shift-badge { background: #2a2a2a; border: 1px solid rgba(212, 175, 55, 0.4); padding: 0.45rem 0.8rem; border-radius: 6px; font-size: 0.85rem; display: flex; align-items: center; gap: 0.6rem; }
         .shift-badge button { background: none; border: none; color: var(--danger); font-weight: bold; cursor: pointer; font-size: 1rem; }
 
-        .table-container { background: var(--card-bg); border-radius: 10px; overflow-x: auto; border: 1px solid rgba(212, 175, 55, 0.2); }
+        .table-container { background: var(--card-bg); border-radius: 10px; overflow-x: auto; border: 1px solid rgba(212, 175, 55, 0.2); margin-bottom: 1.5rem; }
         table { width: 100%; border-collapse: collapse; text-align: left; }
-        th, td { padding: 1rem; border-bottom: 1px solid #2c2c2c; }
+        th, td { padding: 1rem; border-bottom: 1px solid #2c2c2c; vertical-align: top; }
         th { color: var(--gold); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
         tr:hover { background: rgba(255,255,255,0.02); }
 
-        .btn-delete { background: var(--danger); color: white; border: none; padding: 0.4rem 0.8rem; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .action-group { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+        .btn-delete { background: var(--danger); color: white; border: none; padding: 0.4rem 0.7rem; border-radius: 4px; cursor: pointer; font-size: 0.82rem; }
         .btn-delete:hover { opacity: 0.85; }
+        .btn-request { background: transparent; color: var(--gold); border: 1px solid var(--gold); padding: 0.4rem 0.7rem; border-radius: 4px; cursor: pointer; font-size: 0.82rem; }
+        .btn-request:hover { background: var(--gold); color: #121212; }
+        .btn-approve { background: var(--success); color: #111; border: none; padding: 0.42rem 0.75rem; border-radius: 4px; cursor: pointer; font-size: 0.82rem; font-weight: 700; }
+        .btn-reject { background: var(--danger); color: #fff; border: none; padding: 0.42rem 0.75rem; border-radius: 4px; cursor: pointer; font-size: 0.82rem; font-weight: 700; }
         .empty-state { text-align: center; padding: 2.5rem; color: var(--text-muted); }
+
+        .review-row { padding: 14px; border-radius: 10px; background: #141414; border: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .review-title { font-weight: 700; color: var(--gold); }
+        .review-sub { color: var(--text-muted); font-size: 0.88rem; margin: 4px 0; }
+        .review-comment { white-space: pre-line; margin-top: 6px; }
+        .status-text { color: var(--text-muted); font-size: 0.9rem; }
     </style>
 </head>
 <body>
@@ -170,10 +182,26 @@
                 <tbody id="bookingsTableBody"></tbody>
             </table>
         </div>
+
+        <section id="admin-reviews-panel" class="panel-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+                <h2 style="margin:0;">Vélemények moderálása</h2>
+                <button id="refreshReviewsBtn" type="button" class="btn btn-logout">Frissítés</button>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+                <input id="requestBookingIdInput" type="number" min="1" placeholder="Foglalás ID" style="padding:8px 12px;border-radius:6px;border:1px solid #444;background:#121212;color:#f5f5f5;width:140px;" />
+                <button id="requestReviewBtn" type="button" class="btn" style="width:auto;padding:8px 14px;">Értékelés kérése</button>
+                <span id="adminReviewsStatus" class="status-text"></span>
+            </div>
+
+            <div id="adminReviewsList" style="display:grid;gap:12px;"></div>
+        </section>
     </div>
 
     <script>
         const API_URL = 'https://goldenglow.onrender.com/api';
+        const REVIEWS_API_BASE = 'https://goldenglow.onrender.com';
         const loginSection = document.getElementById('loginSection');
         const dashboardSection = document.getElementById('dashboardSection');
         const loginForm = document.getElementById('loginForm');
@@ -181,8 +209,18 @@
 
         document.getElementById('shiftDate').min = new Date().toISOString().split('T')[0];
 
+        function getAdminToken() {
+            return localStorage.getItem('gg_token') || '';
+        }
+
+        function adminHeaders(json = false) {
+            const headers = { Authorization: `Bearer ${getAdminToken()}` };
+            if (json) headers['Content-Type'] = 'application/json';
+            return headers;
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
-            const token = localStorage.getItem('gg_token');
+            const token = getAdminToken();
             const user = JSON.parse(localStorage.getItem('gg_user') || 'null');
             if (token && user) {
                 showDashboard(user);
@@ -237,6 +275,7 @@
         function refreshAll() {
             loadShifts();
             loadSchedule();
+            loadAdminReviews();
         }
 
         function logout() {
@@ -253,16 +292,12 @@
 
         document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const token = localStorage.getItem('gg_token');
             const currentPassword = document.getElementById('currentPassword').value;
             const newPassword = document.getElementById('newPassword').value;
 
             const res = await fetch(`${API_URL}/auth/change-password`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
+                headers: adminHeaders(true),
                 body: JSON.stringify({ currentPassword, newPassword })
             });
 
@@ -275,13 +310,9 @@
         });
 
         async function createShiftBlock(specialistId, workDate, startHour, endHour) {
-            const token = localStorage.getItem('gg_token');
             const res = await fetch(`${API_URL}/bookings/shifts`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
+                headers: adminHeaders(true),
                 body: JSON.stringify({ specialistId, workDate, startHour, endHour })
             });
             const data = await res.json();
@@ -324,15 +355,13 @@
         }
 
         async function loadShifts() {
-            const token = localStorage.getItem('gg_token');
             const container = document.getElementById('activeShiftsContainer');
-
             const res = await fetch(`${API_URL}/bookings/shifts`, {
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: adminHeaders()
             });
             const shifts = await res.json();
 
-            if (!shifts.length) {
+            if (!Array.isArray(shifts) || !shifts.length) {
                 container.innerHTML = '<span style="color:#888; font-size:0.9rem;">Még nincs megnyitott szabad munkanap. Nyiss meg egyet fent!</span>';
                 return;
             }
@@ -346,22 +375,20 @@
         }
 
         async function deleteShift(id) {
-            const token = localStorage.getItem('gg_token');
             await fetch(`${API_URL}/bookings/shifts/${id}`, {
                 method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: adminHeaders()
             });
             loadShifts();
         }
 
         async function loadSchedule() {
-            const token = localStorage.getItem('gg_token');
             const tbody = document.getElementById('bookingsTableBody');
             tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Betöltés...</td></tr>';
 
             try {
                 const res = await fetch(`${API_URL}/bookings/my-schedule`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
+                    headers: adminHeaders()
                 });
 
                 if (res.status === 401 || res.status === 403) {
@@ -370,7 +397,7 @@
                 }
 
                 const bookings = await res.json();
-                if (bookings.length === 0) {
+                if (!Array.isArray(bookings) || bookings.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Jelenleg nincs aktív foglalás.</td></tr>';
                     return;
                 }
@@ -390,7 +417,12 @@
                             <td>${b.service_name || '-'}</td>
                             <td>${b.specialist_name}</td>
                             <td>${b.notes || '-'}</td>
-                            <td><button class="btn-delete" onclick="deleteBooking(${b.id})">Törlés</button></td>
+                            <td>
+                                <div class="action-group">
+                                    <button class="btn-request" onclick="requestReviewForBooking(${b.id})">Értékelés kérése</button>
+                                    <button class="btn-delete" onclick="deleteBooking(${b.id})">Törlés</button>
+                                </div>
+                            </td>
                         </tr>
                     `;
                 }).join('');
@@ -401,15 +433,121 @@
 
         async function deleteBooking(id) {
             if (!confirm('Biztosan törlöd ezt a foglalást?')) return;
-            const token = localStorage.getItem('gg_token');
 
             const res = await fetch(`${API_URL}/bookings/${id}`, {
                 method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
+                headers: adminHeaders()
             });
 
             if (res.ok) loadSchedule();
         }
+
+        async function loadAdminReviews() {
+            const listEl = document.getElementById('adminReviewsList');
+            const statusEl = document.getElementById('adminReviewsStatus');
+            statusEl.textContent = 'Betöltés...';
+
+            try {
+                const res = await fetch(`${REVIEWS_API_BASE}/api/reviews/admin/list`, {
+                    headers: adminHeaders(),
+                    cache: 'no-store'
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+
+                listEl.innerHTML = '';
+                if (!Array.isArray(data) || data.length === 0) {
+                    listEl.textContent = 'Nincs még beküldött vélemény.';
+                    statusEl.textContent = '';
+                    return;
+                }
+
+                for (const r of data) {
+                    const row = document.createElement('div');
+                    row.className = 'review-row';
+
+                    const info = document.createElement('div');
+                    const title = document.createElement('div');
+                    title.className = 'review-title';
+                    title.textContent = `#${r.id} · ${r.author_display || 'Vendég'} · ${r.rating}★ · [${r.status}]`;
+
+                    const sub = document.createElement('div');
+                    sub.className = 'review-sub';
+                    sub.textContent = [r.service_name, r.specialist_name].filter(Boolean).join(' – ');
+
+                    const comment = document.createElement('div');
+                    comment.className = 'review-comment';
+                    comment.textContent = r.comment || '';
+
+                    info.append(title, sub, comment);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'action-group';
+
+                    const approveBtn = document.createElement('button');
+                    approveBtn.type = 'button';
+                    approveBtn.className = 'btn-approve';
+                    approveBtn.textContent = 'Elfogadás';
+                    approveBtn.onclick = () => updateReviewStatus(r.id, 'approved');
+
+                    const rejectBtn = document.createElement('button');
+                    rejectBtn.type = 'button';
+                    rejectBtn.className = 'btn-reject';
+                    rejectBtn.textContent = 'Elutasítás';
+                    rejectBtn.onclick = () => updateReviewStatus(r.id, 'rejected');
+
+                    actions.append(approveBtn, rejectBtn);
+                    row.append(info, actions);
+                    listEl.appendChild(row);
+                }
+
+                statusEl.textContent = `${data.length} vélemény`;
+            } catch (err) {
+                statusEl.textContent = `Hiba: ${err.message}`;
+            }
+        }
+
+        async function updateReviewStatus(id, status) {
+            const statusEl = document.getElementById('adminReviewsStatus');
+            try {
+                const res = await fetch(`${REVIEWS_API_BASE}/api/reviews/admin/${id}`, {
+                    method: 'PATCH',
+                    headers: adminHeaders(true),
+                    body: JSON.stringify({ status })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+                statusEl.textContent = `Státusz frissítve: ${status}`;
+                loadAdminReviews();
+            } catch (err) {
+                statusEl.textContent = `Hiba: ${err.message}`;
+            }
+        }
+
+        async function requestReviewForBooking(bookingIdOverride) {
+            const input = document.getElementById('requestBookingIdInput');
+            const statusEl = document.getElementById('adminReviewsStatus');
+            const bookingId = Number(bookingIdOverride ?? input.value);
+            if (!Number.isInteger(bookingId) || bookingId <= 0) {
+                statusEl.textContent = 'Adj meg érvényes foglalás ID-t.';
+                return;
+            }
+            try {
+                const res = await fetch(`${REVIEWS_API_BASE}/api/reviews/admin/request/${bookingId}`, {
+                    method: 'POST',
+                    headers: adminHeaders()
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+                statusEl.textContent = data.message || 'Kérés elküldve.';
+                if (!bookingIdOverride) input.value = '';
+            } catch (err) {
+                statusEl.textContent = `Hiba: ${err.message}`;
+            }
+        }
+
+        document.getElementById('refreshReviewsBtn').addEventListener('click', loadAdminReviews);
+        document.getElementById('requestReviewBtn').addEventListener('click', () => requestReviewForBooking());
     </script>
 </body>
 </html>
