@@ -1,512 +1,444 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vélemények – Golden Glow</title>
-  <style>
-    :root {
-      --bg: #faf7f2;
-      --surface: #ffffff;
-      --surface-soft: #f3ede2;
-      --border: rgba(184, 150, 46, 0.28);
-      --gold: #b8962e;
-      --gold-dark: #8f7019;
-      --gold-soft: rgba(184, 150, 46, 0.12);
-      --text: #22201c;
-      --muted: #666157;
-      --shadow: 0 10px 28px rgba(34, 32, 28, 0.06);
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="favicon_io/apple-touch-icon.png"/>
+    <link rel="stylesheet" href="shared.css" />
+    <title>Vélemények – Golden Glow</title>
+    <style>
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 3rem 1.25rem 4.5rem;
+        }
 
-    * { box-sizing: border-box; }
+        .reviews-hero {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
 
-    body {
-      margin: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(180deg, #f5efe4 0%, var(--bg) 320px, var(--bg) 100%);
-      color: var(--text);
-      min-height: 100vh;
-    }
+        .reviews-hero h1 {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+            color: #22201c;
+            margin-bottom: 0.5rem;
+        }
 
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      backdrop-filter: blur(10px);
-      background: rgba(250, 247, 242, 0.92);
-      border-bottom: 1px solid var(--border);
-    }
+        .reviews-hero p {
+            color: #666157;
+            max-width: 620px;
+            margin: 0 auto;
+        }
 
-    .topbar-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
+        .summary-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            background: #ffffff;
+            border: 1px solid rgba(184, 150, 46, 0.28);
+            border-radius: 12px;
+            padding: 1.1rem 1.4rem;
+            margin-bottom: 1.75rem;
+        }
 
-    .brand {
-      color: var(--gold-dark);
-      text-decoration: none;
-      font-weight: 700;
-      letter-spacing: 2px;
-      font-size: 1.05rem;
-      text-transform: uppercase;
-    }
+        .summary-score {
+            display: flex;
+            align-items: baseline;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
 
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+        .summary-score .avg {
+            font-family: 'Cinzel', serif;
+            font-size: 1.9rem;
+            font-weight: 700;
+            color: #b8962e;
+        }
 
-    .nav-links a {
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.94rem;
-      padding: 8px 12px;
-      border-radius: 8px;
-      transition: background 0.2s, color 0.2s;
-    }
+        .summary-score .stars {
+            color: #b8962e;
+            letter-spacing: 1px;
+        }
 
-    .nav-links a:hover,
-    .nav-links a.active {
-      background: var(--gold-soft);
-      color: var(--gold-dark);
-      font-weight: 600;
-    }
+        .summary-score .count {
+            color: #666157;
+            font-size: 0.92rem;
+        }
 
-    .nav-links a.nav-booking-btn {
-      background: var(--gold);
-      color: #ffffff;
-      font-weight: 600;
-      padding: 8px 15px;
-    }
+        .filters {
+            display: flex;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
 
-    .nav-links a.nav-booking-btn:hover {
-      background: var(--gold-dark);
-      color: #ffffff;
-    }
+        select {
+            background: #faf7f2;
+            color: #22201c;
+            border: 1px solid rgba(184, 150, 46, 0.35);
+            border-radius: 8px;
+            padding: 0.55rem 0.85rem;
+            font-family: 'Fira Sans', sans-serif;
+            font-size: 0.92rem;
+        }
 
-    .container {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 42px 20px 72px;
-    }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.25rem;
+        }
 
-    .hero {
-      text-align: center;
-      margin-bottom: 30px;
-    }
+        .card {
+            background: #ffffff;
+            border: 1px solid rgba(184, 150, 46, 0.25);
+            border-radius: 12px;
+            padding: 1.35rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
 
-    .hero h1 {
-      margin: 0 0 10px;
-      color: var(--text);
-      font-size: clamp(1.8rem, 3.6vw, 2.5rem);
-      font-weight: 700;
-      letter-spacing: 0.4px;
-    }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
 
-    .hero h1 span {
-      color: var(--gold-dark);
-    }
+        .stars {
+            color: #b8962e;
+            letter-spacing: 1px;
+        }
 
-    .hero p {
-      margin: 0 auto;
-      max-width: 620px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
+        .date {
+            color: #666157;
+            font-size: 0.82rem;
+        }
 
-    .summary-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px 24px;
-      margin-bottom: 26px;
-      box-shadow: var(--shadow);
-    }
+        .comment {
+            margin: 0;
+            color: #22201c;
+            line-height: 1.55;
+            white-space: pre-line;
+            word-break: break-word;
+        }
 
-    .summary-score {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+        .meta {
+            margin-top: auto;
+            padding-top: 0.75rem;
+            border-top: 1px solid rgba(34, 32, 28, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            font-size: 0.88rem;
+        }
 
-    .summary-score .avg {
-      font-size: 2.1rem;
-      font-weight: 700;
-      color: var(--gold-dark);
-    }
+        .author {
+            font-weight: 600;
+            color: #8f7019;
+        }
 
-    .summary-score .count {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
+        .service {
+            color: #666157;
+        }
 
-    .filters {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+        .empty-card {
+            text-align: center;
+            background: #ffffff;
+            border: 1px solid rgba(184, 150, 46, 0.25);
+            border-radius: 12px;
+            padding: 3rem 1.5rem;
+            max-width: 620px;
+            margin: 0 auto;
+        }
 
-    select {
-      background: var(--surface-soft);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 0.92rem;
-      outline: none;
-      cursor: pointer;
-    }
+        .empty-card h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.35rem;
+            margin-bottom: 0.6rem;
+            color: #22201c;
+        }
 
-    select:focus {
-      border-color: var(--gold-dark);
-    }
+        .empty-card p {
+            color: #666157;
+            margin: 0 auto 1.4rem;
+            max-width: 460px;
+            line-height: 1.55;
+        }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 20px;
-    }
+        .cta-btn {
+            display: inline-block;
+            background: #b8962e;
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 600;
+            padding: 0.72rem 1.4rem;
+            border-radius: 8px;
+        }
 
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      box-shadow: var(--shadow);
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .stars {
-      color: var(--gold);
-      font-size: 1.08rem;
-      letter-spacing: 1px;
-    }
-
-    .date {
-      color: var(--muted);
-      font-size: 0.84rem;
-    }
-
-    .comment {
-      margin: 0;
-      color: var(--text);
-      line-height: 1.6;
-      white-space: pre-line;
-      word-break: break-word;
-    }
-
-    .meta {
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid rgba(34, 32, 28, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 0.89rem;
-    }
-
-    .author {
-      font-weight: 700;
-      color: var(--gold-dark);
-    }
-
-    .service {
-      color: var(--muted);
-    }
-
-    .empty-card {
-      text-align: center;
-      padding: 52px 24px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
-      max-width: 640px;
-      margin: 0 auto;
-    }
-
-    .empty-card h2 {
-      margin: 0 0 10px;
-      font-size: 1.35rem;
-      color: var(--text);
-    }
-
-    .empty-card p {
-      margin: 0 auto 22px;
-      max-width: 480px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    .cta-btn {
-      display: inline-block;
-      background: var(--gold);
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 600;
-      padding: 11px 22px;
-      border-radius: 10px;
-      transition: background 0.2s;
-    }
-
-    .cta-btn:hover {
-      background: var(--gold-dark);
-    }
-
-    @media (max-width: 680px) {
-      .topbar-inner {
-        justify-content: center;
-      }
-      .summary-bar {
-        padding: 16px;
-      }
-    }
-  </style>
+        .cta-btn:hover {
+            background: #8f7019;
+        }
+    </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="brand" href="index.html">Golden Glow</a>
-      <nav class="nav-links" aria-label="Fő navigáció">
-        <a href="szolgaltatasok.html">Szolgáltatásaink</a>
-        <a href="rolunk.html">Rólunk</a>
-        <a href="kapcsolat.html">Kapcsolat</a>
-        <a class="active" href="velemenyek.html">Vélemények</a>
-        <a href="foglalas.html" class="nav-booking-btn">Időpontfoglalás</a>
-      </nav>
-    </div>
-  </header>
 
-  <main class="container">
-    <section class="hero">
-      <h1>Vendég<span>vélemények</span></h1>
-      <p>Csak ellenőrzött, jóváhagyott visszajelzések jelennek meg a nálunk járt vendégektől.</p>
-    </section>
+    <header>
+        <div id="page-logo">
+            <a href="index.html">Golden Glow</a>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="szolgaltatasok.html">Szolgáltatásaink</a></li>
+                <li><a href="rolunk.html">Rólunk</a></li>
+                <li><a href="kapcsolat.html">Kapcsolat</a></li>
+                <li><a href="velemenyek.html" class="active">Vélemények</a></li>
+                <li><a href="foglalas.html" class="nav-booking-btn">Időpontfoglalás</a></li>
+            </ul>
+        </nav>
+        <a href="" class="service-btn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </a>
+    </header>
 
-    <section class="summary-bar" id="summaryBar" aria-live="polite" style="display: none;">
-      <div class="summary-score">
-        <span class="avg" id="avgScore">–</span>
-        <span class="stars" id="avgStars"></span>
-        <span class="count" id="reviewCount"></span>
-      </div>
-      <div class="filters">
-        <select id="specialistFilter" aria-label="Szűrés szakemberre">
-          <option value="">Minden szakember</option>
-        </select>
-        <select id="serviceFilter" aria-label="Szűrés szolgáltatásra">
-          <option value="">Minden szolgáltatás</option>
-        </select>
-      </div>
-    </section>
+    <main>
+        <section class="reviews-hero">
+            <h1>Vendégvélemények</h1>
+            <p>Csak ellenőrzött, jóváhagyott visszajelzések jelennek meg a nálunk járt vendégektől.</p>
+        </section>
 
-    <section id="reviewsContainer" aria-live="polite">
-      <div class="empty-card">
-        <h2>Vélemények betöltése...</h2>
-        <p>Egy pillanat, mindjárt frissítjük a visszajelzéseket.</p>
-      </div>
-    </section>
-  </main>
+        <section class="summary-bar" id="summaryBar" aria-live="polite" style="display: none;">
+            <div class="summary-score">
+                <span class="avg" id="avgScore">–</span>
+                <span class="stars" id="avgStars"></span>
+                <span class="count" id="reviewCount"></span>
+            </div>
+            <div class="filters">
+                <select id="specialistFilter" aria-label="Szűrés szakemberre">
+                    <option value="">Minden szakember</option>
+                </select>
+                <select id="serviceFilter" aria-label="Szűrés szolgáltatásra">
+                    <option value="">Minden szolgáltatás</option>
+                </select>
+            </div>
+        </section>
 
-  <script>
-    const API_BASE = 'https://goldenglow.onrender.com';
-    const summaryBar = document.getElementById('summaryBar');
-    const reviewsContainer = document.getElementById('reviewsContainer');
-    const specialistFilter = document.getElementById('specialistFilter');
-    const serviceFilter = document.getElementById('serviceFilter');
-    const avgScoreEl = document.getElementById('avgScore');
-    const avgStarsEl = document.getElementById('avgStars');
-    const reviewCountEl = document.getElementById('reviewCount');
+        <section id="reviewsContainer" aria-live="polite">
+            <div class="empty-card">
+                <h2>Vélemények betöltése...</h2>
+                <p>Egy pillanat, mindjárt frissítjük a visszajelzéseket.</p>
+            </div>
+        </section>
+    </main>
 
-    let allReviews = [];
+    <footer>
+        <ul>
+            <li>
+                <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/insta.png" alt="Instagram logo">
+                </a>
+            </li>
+            <li>
+                <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/facebook.png" alt="Facebook logo">
+                </a>
+            </li>
+        </ul>
+        <p class="footer-links" style="text-align: center; margin: 0.45rem 0 0.25rem;">
+            <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a>
+        </p>
+        <p class="footer-links" style="text-align: center; margin: 0.25rem 0 0.55rem;">
+            <a href="admin.html" style="color: #a0a0a0;">Dolgozói belépés</a>
+        </p>
+        <p class="site-credit" style="text-align: center; margin: 0;">
+            A weboldalt készítette: Jenei Tibor
+        </p>
+    </footer>
 
-    function renderStars(rating) {
-      const safe = Math.max(0, Math.min(5, Number(rating) || 0));
-      return '★'.repeat(safe) + '☆'.repeat(5 - safe);
-    }
+    <script>
+        const API_BASE = 'https://goldenglow.onrender.com';
+        const summaryBar = document.getElementById('summaryBar');
+        const reviewsContainer = document.getElementById('reviewsContainer');
+        const specialistFilter = document.getElementById('specialistFilter');
+        const serviceFilter = document.getElementById('serviceFilter');
+        const avgScoreEl = document.getElementById('avgScore');
+        const avgStarsEl = document.getElementById('avgStars');
+        const reviewCountEl = document.getElementById('reviewCount');
 
-    function formatDate(iso) {
-      if (!iso) return '';
-      const d = new Date(iso);
-      if (Number.isNaN(d.getTime())) return '';
-      return d.toLocaleDateString('hu-HU', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      });
-    }
+        let allReviews = [];
 
-    function populateFilters(items) {
-      const specialists = [...new Set(items.map(r => r.specialist_name).filter(Boolean))].sort();
-      const services = [...new Set(items.map(r => r.service_name).filter(Boolean))].sort();
+        function renderStars(rating) {
+            const safe = Math.max(0, Math.min(5, Number(rating) || 0));
+            return '★'.repeat(safe) + '☆'.repeat(5 - safe);
+        }
 
-      specialistFilter.innerHTML = '<option value="">Minden szakember</option>';
-      for (const sp of specialists) {
-        const opt = document.createElement('option');
-        opt.value = sp;
-        opt.textContent = sp;
-        specialistFilter.appendChild(opt);
-      }
+        function formatDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('hu-HU', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+        }
 
-      serviceFilter.innerHTML = '<option value="">Minden szolgáltatás</option>';
-      for (const sv of services) {
-        const opt = document.createElement('option');
-        opt.value = sv;
-        opt.textContent = sv;
-        serviceFilter.appendChild(opt);
-      }
-    }
+        function populateFilters(items) {
+            const specialists = [...new Set(items.map(r => r.specialist_name).filter(Boolean))].sort();
+            const services = [...new Set(items.map(r => r.service_name).filter(Boolean))].sort();
 
-    function updateSummary(items) {
-      const sum = items.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
-      const avg = sum / items.length;
-      avgScoreEl.textContent = avg.toFixed(1);
-      avgStarsEl.textContent = renderStars(Math.round(avg));
-      reviewCountEl.textContent = `${items.length} jóváhagyott értékelés`;
-    }
+            specialistFilter.innerHTML = '<option value="">Minden szakember</option>';
+            for (const sp of specialists) {
+                const opt = document.createElement('option');
+                opt.value = sp;
+                opt.textContent = sp;
+                specialistFilter.appendChild(opt);
+            }
 
-    function renderEmptyCard(titleText, descText, showCta = true) {
-      reviewsContainer.className = '';
-      reviewsContainer.innerHTML = '';
+            serviceFilter.innerHTML = '<option value="">Minden szolgáltatás</option>';
+            for (const sv of services) {
+                const opt = document.createElement('option');
+                opt.value = sv;
+                opt.textContent = sv;
+                serviceFilter.appendChild(opt);
+            }
+        }
 
-      const box = document.createElement('div');
-      box.className = 'empty-card';
+        function updateSummary(items) {
+            const sum = items.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+            const avg = sum / items.length;
+            avgScoreEl.textContent = avg.toFixed(1);
+            avgStarsEl.textContent = renderStars(Math.round(avg));
+            reviewCountEl.textContent = `${items.length} jóváhagyott értékelés`;
+        }
 
-      const h2 = document.createElement('h2');
-      h2.textContent = titleText;
+        function renderEmptyCard(titleText, descText, showCta = true) {
+            reviewsContainer.className = '';
+            reviewsContainer.innerHTML = '';
 
-      const p = document.createElement('p');
-      p.textContent = descText;
+            const box = document.createElement('div');
+            box.className = 'empty-card';
 
-      box.append(h2, p);
+            const h2 = document.createElement('h2');
+            h2.textContent = titleText;
 
-      if (showCta) {
-        const link = document.createElement('a');
-        link.className = 'cta-btn';
-        link.href = 'foglalas.html';
-        link.textContent = 'Időpontfoglalás';
-        box.appendChild(link);
-      }
+            const p = document.createElement('p');
+            p.textContent = descText;
 
-      reviewsContainer.appendChild(box);
-    }
+            box.append(h2, p);
 
-    function renderReviews() {
-      if (!allReviews.length) {
-        summaryBar.style.display = 'none';
-        renderEmptyCard(
-          'Hamarosan érkeznek az első vendégvélemények',
-          'A nálunk járt vendégek időpontfoglalás után e-mailben kapnak visszajelző linket. Addig is foglalj időpontot bizalommal.'
-        );
-        return;
-      }
+            if (showCta) {
+                const link = document.createElement('a');
+                link.className = 'cta-btn';
+                link.href = 'foglalas.html';
+                link.textContent = 'Időpontfoglalás';
+                box.appendChild(link);
+            }
 
-      summaryBar.style.display = 'flex';
+            reviewsContainer.appendChild(box);
+        }
 
-      const spVal = specialistFilter.value;
-      const svVal = serviceFilter.value;
+        function renderReviews() {
+            if (!allReviews.length) {
+                summaryBar.style.display = 'none';
+                renderEmptyCard(
+                    'Hamarosan érkeznek az első vendégvélemények',
+                    'A nálunk járt vendégek időpontfoglalás után e-mailben kapnak visszajelző linket. Addig is foglalj időpontot bizalommal.'
+                );
+                return;
+            }
 
-      const filtered = allReviews.filter(r => {
-        if (spVal && r.specialist_name !== spVal) return false;
-        if (svVal && r.service_name !== svVal) return false;
-        return true;
-      });
+            summaryBar.style.display = 'flex';
 
-      if (!filtered.length) {
-        renderEmptyCard(
-          'Nincs találat erre a szűrőre',
-          'Próbáld meg visszaállítani a szakember vagy szolgáltatás szűrőt.',
-          false
-        );
-        return;
-      }
+            const spVal = specialistFilter.value;
+            const svVal = serviceFilter.value;
 
-      updateSummary(filtered);
-      reviewsContainer.className = 'grid';
-      reviewsContainer.innerHTML = '';
+            const filtered = allReviews.filter(r => {
+                if (spVal && r.specialist_name !== spVal) return false;
+                if (svVal && r.service_name !== svVal) return false;
+                return true;
+            });
 
-      for (const r of filtered) {
-        const card = document.createElement('article');
-        card.className = 'card';
+            if (!filtered.length) {
+                renderEmptyCard(
+                    'Nincs találat erre a szűrőre',
+                    'Próbáld meg visszaállítani a szakember vagy szolgáltatás szűrőt.',
+                    false
+                );
+                return;
+            }
 
-        const top = document.createElement('div');
-        top.className = 'card-top';
+            updateSummary(filtered);
+            reviewsContainer.className = 'grid';
+            reviewsContainer.innerHTML = '';
 
-        const stars = document.createElement('span');
-        stars.className = 'stars';
-        stars.textContent = renderStars(r.rating);
+            for (const r of filtered) {
+                const card = document.createElement('article');
+                card.className = 'card';
 
-        const date = document.createElement('span');
-        date.className = 'date';
-        date.textContent = formatDate(r.approved_at);
+                const top = document.createElement('div');
+                top.className = 'card-top';
 
-        top.append(stars, date);
+                const stars = document.createElement('span');
+                stars.className = 'stars';
+                stars.textContent = renderStars(r.rating);
 
-        const comment = document.createElement('p');
-        comment.className = 'comment';
-        comment.textContent = r.comment || '';
+                const date = document.createElement('span');
+                date.className = 'date';
+                date.textContent = formatDate(r.approved_at);
 
-        const meta = document.createElement('div');
-        meta.className = 'meta';
+                top.append(stars, date);
 
-        const author = document.createElement('span');
-        author.className = 'author';
-        author.textContent = r.author_display || 'Vendég';
+                const comment = document.createElement('p');
+                comment.className = 'comment';
+                comment.textContent = r.comment || '';
 
-        const service = document.createElement('span');
-        service.className = 'service';
-        const parts = [r.service_name, r.specialist_name].filter(Boolean);
-        service.textContent = parts.join(' – ');
+                const meta = document.createElement('div');
+                meta.className = 'meta';
 
-        meta.append(author, service);
-        card.append(top, comment, meta);
-        reviewsContainer.appendChild(card);
-      }
-    }
+                const author = document.createElement('span');
+                author.className = 'author';
+                author.textContent = r.author_display || 'Vendég';
 
-    async function loadReviews() {
-      try {
-        const res = await fetch(`${API_BASE}/api/reviews`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        allReviews = Array.isArray(data) ? data : [];
-        populateFilters(allReviews);
-        renderReviews();
-      } catch (err) {
-        console.error('Vélemények betöltési hiba:', err);
-        summaryBar.style.display = 'none';
-        renderEmptyCard(
-          'Jelenleg nem érhetők el a vélemények',
-          'Kérjük, próbáld újra később, vagy foglalj időpontot közvetlenül az oldalon.'
-        );
-      }
-    }
+                const service = document.createElement('span');
+                service.className = 'service';
+                const parts = [r.service_name, r.specialist_name].filter(Boolean);
+                service.textContent = parts.join(' – ');
 
-    specialistFilter.addEventListener('change', renderReviews);
-    serviceFilter.addEventListener('change', renderReviews);
-    loadReviews();
-  </script>
+                meta.append(author, service);
+                card.append(top, comment, meta);
+                reviewsContainer.appendChild(card);
+            }
+        }
+
+        async function loadReviews() {
+            try {
+                const res = await fetch(`${API_BASE}/api/reviews`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                allReviews = Array.isArray(data) ? data : [];
+                populateFilters(allReviews);
+                renderReviews();
+            } catch (err) {
+                console.error('Vélemények betöltési hiba:', err);
+                summaryBar.style.display = 'none';
+                renderEmptyCard(
+                    'Jelenleg nem érhetők el a vélemények',
+                    'Kérjük, próbáld újra később, vagy foglalj időpontot közvetlenül az oldalon.'
+                );
+            }
+        }
+
+        specialistFilter.addEventListener('change', renderReviews);
+        serviceFilter.addEventListener('change', renderReviews);
+        loadReviews();
+    </script>
 </body>
 </html>

@@ -1,308 +1,306 @@
 <!DOCTYPE html>
 <html lang="hu">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Értékelés – Golden Glow</title>
-  <style>
-    :root {
-      --bg: #faf7f2;
-      --surface: #ffffff;
-      --surface-soft: #f3ede2;
-      --border: rgba(184, 150, 46, 0.28);
-      --gold: #b8962e;
-      --gold-dark: #8f7019;
-      --gold-soft: rgba(184, 150, 46, 0.14);
-      --text: #22201c;
-      --muted: #666157;
-      --danger: #b42318;
-      --success: #166534;
-      --shadow: 0 12px 32px rgba(34, 32, 28, 0.08);
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Fira+Sans:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="favicon_io/apple-touch-icon.png"/>
+    <link rel="stylesheet" href="shared.css" />
+    <title>Értékelés – Golden Glow</title>
+    <style>
+        main {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem 1.25rem 4.5rem;
+        }
 
-    * { box-sizing: border-box; }
+        .card {
+            width: 100%;
+            max-width: 540px;
+            background: #ffffff;
+            border: 1px solid rgba(184, 150, 46, 0.28);
+            border-radius: 12px;
+            padding: 2rem 1.6rem;
+        }
 
-    body {
-      margin: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: linear-gradient(180deg, #f5efe4 0%, var(--bg) 320px, var(--bg) 100%);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 16px;
-    }
+        h1 {
+            font-family: 'Cinzel', serif;
+            text-align: center;
+            font-size: 1.65rem;
+            color: #22201c;
+            margin-bottom: 0.45rem;
+        }
 
-    .card {
-      width: 100%;
-      max-width: 540px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 32px 26px;
-      box-shadow: var(--shadow);
-    }
+        .context {
+            text-align: center;
+            color: #666157;
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
 
-    .brand {
-      text-align: center;
-      color: var(--gold-dark);
-      font-weight: 700;
-      letter-spacing: 2px;
-      font-size: 0.92rem;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
+        .label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: #22201c;
+            margin-bottom: 0.5rem;
+        }
 
-    h1 {
-      margin: 0 0 8px;
-      text-align: center;
-      font-size: 1.65rem;
-      color: var(--text);
-    }
+        .stars-picker {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-bottom: 1.35rem;
+        }
 
-    .context {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.96rem;
-      margin: 0 0 24px;
-      line-height: 1.5;
-    }
+        .star-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            border: 1px solid rgba(184, 150, 46, 0.35);
+            background: #faf7f2;
+            color: #c7b98a;
+            font-size: 1.45rem;
+            cursor: pointer;
+        }
 
-    .label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.92rem;
-      color: var(--text);
-      margin-bottom: 8px;
-    }
+        .star-btn.active,
+        .star-btn:hover {
+            background: rgba(184, 150, 46, 0.14);
+            border-color: #8f7019;
+            color: #8f7019;
+        }
 
-    .stars-picker {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      margin-bottom: 22px;
-    }
+        textarea {
+            width: 100%;
+            min-height: 125px;
+            padding: 0.85rem 0.95rem;
+            border-radius: 8px;
+            border: 1px solid rgba(184, 150, 46, 0.35);
+            background: #faf7f2;
+            color: #22201c;
+            font-family: 'Fira Sans', sans-serif;
+            font-size: 0.95rem;
+            resize: vertical;
+            margin-bottom: 1.15rem;
+        }
 
-    .star-btn {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: #c7b98a;
-      font-size: 1.5rem;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
-    }
+        .submit-btn {
+            width: 100%;
+            padding: 0.85rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            background: #b8962e;
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
-    .star-btn.active,
-    .star-btn:hover {
-      background: var(--gold-soft);
-      border-color: var(--gold-dark);
-      color: var(--gold-dark);
-    }
+        .submit-btn:hover:not(:disabled) {
+            background: #8f7019;
+        }
 
-    textarea {
-      width: 100%;
-      min-height: 130px;
-      padding: 13px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.96rem;
-      line-height: 1.55;
-      resize: vertical;
-      outline: none;
-      margin-bottom: 18px;
-    }
+        .message {
+            margin-top: 1rem;
+            text-align: center;
+            font-size: 0.95rem;
+            white-space: pre-line;
+        }
 
-    textarea:focus {
-      border-color: var(--gold-dark);
-      background: var(--surface);
-    }
+        .message.error { color: #b42318; }
+        .message.success { color: #166534; font-weight: 600; }
 
-    .submit-btn {
-      width: 100%;
-      padding: 13px 18px;
-      border: none;
-      border-radius: 12px;
-      background: var(--gold);
-      color: #ffffff;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .submit-btn:hover:not(:disabled) {
-      background: var(--gold-dark);
-    }
-
-    .submit-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .message {
-      margin-top: 16px;
-      text-align: center;
-      font-size: 0.95rem;
-      line-height: 1.55;
-      white-space: pre-line;
-    }
-
-    .message.error { color: var(--danger); }
-    .message.success { color: var(--success); font-weight: 600; }
-
-    .footer-link {
-      display: block;
-      text-align: center;
-      margin-top: 20px;
-      color: var(--gold-dark);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .footer-link:hover {
-      text-decoration: underline;
-    }
-  </style>
+        .footer-link {
+            display: block;
+            text-align: center;
+            margin-top: 1.2rem;
+            color: #8f7019;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
-  <main class="card">
-    <div class="brand">Golden Glow</div>
-    <h1 id="heading">Hogy érezted magad nálunk?</h1>
-    <p id="context" class="context">Értékelési link ellenőrzése...</p>
 
-    <form id="reviewForm" style="display: none;">
-      <span class="label" style="text-align: center;">Csillagos értékelés</span>
-      <div class="stars-picker" id="starsPicker" role="radiogroup" aria-label="Értékelés 1-től 5 csillagig"></div>
+    <header>
+        <div id="page-logo">
+            <a href="index.html">Golden Glow</a>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="szolgaltatasok.html">Szolgáltatásaink</a></li>
+                <li><a href="rolunk.html">Rólunk</a></li>
+                <li><a href="kapcsolat.html">Kapcsolat</a></li>
+                <li><a href="velemenyek.html">Vélemények</a></li>
+                <li><a href="foglalas.html" class="nav-booking-btn">Időpontfoglalás</a></li>
+            </ul>
+        </nav>
+        <a href="" class="service-btn">
+            <span></span>
+            <span></span>
+            <span></span>
+        </a>
+    </header>
 
-      <label class="label" for="commentInput">Vélemény (opcionális)</label>
-      <textarea id="commentInput" maxlength="1000" placeholder="Írd le, mi tetszett a legjobban a kezelés során..."></textarea>
+    <main>
+        <section class="card">
+            <h1>Hogy érezted magad nálunk?</h1>
+            <p id="context" class="context">Értékelési link ellenőrzése...</p>
 
-      <button type="submit" id="submitBtn" class="submit-btn">Értékelés beküldése</button>
-    </form>
+            <form id="reviewForm" style="display: none;">
+                <span class="label" style="text-align: center;">Csillagos értékelés</span>
+                <div class="stars-picker" id="starsPicker" role="radiogroup" aria-label="Értékelés 1-től 5 csillagig"></div>
 
-    <div id="statusMessage" class="message" aria-live="polite"></div>
-    <a class="footer-link" href="velemenyek.html">Vissza a vendégvéleményekhez</a>
-  </main>
+                <label class="label" for="commentInput">Vélemény (opcionális)</label>
+                <textarea id="commentInput" maxlength="1000" placeholder="Írd le, mi tetszett a legjobban a kezelés során..."></textarea>
 
-  <script>
-    const API_BASE = 'https://goldenglow.onrender.com';
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
+                <button type="submit" id="submitBtn" class="submit-btn">Értékelés beküldése</button>
+            </form>
 
-    const contextEl = document.getElementById('context');
-    const formEl = document.getElementById('reviewForm');
-    const starsPicker = document.getElementById('starsPicker');
-    const commentInput = document.getElementById('commentInput');
-    const submitBtn = document.getElementById('submitBtn');
-    const statusEl = document.getElementById('statusMessage');
+            <div id="statusMessage" class="message" aria-live="polite"></div>
+            <a class="footer-link" href="velemenyek.html">Vissza a vendégvéleményekhez</a>
+        </section>
+    </main>
 
-    let selectedRating = 0;
+    <footer>
+        <ul>
+            <li>
+                <a href="https://www.instagram.com/golden.glow.hair.beauty/" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/insta.png" alt="Instagram logo">
+                </a>
+            </li>
+            <li>
+                <a href="https://www.facebook.com/profile.php?id=61589006711640" target="_blank" rel="noopener noreferrer">
+                    <img src="Photos/icons/facebook.png" alt="Facebook logo">
+                </a>
+            </li>
+        </ul>
+        <p class="footer-links" style="text-align: center; margin: 0.45rem 0 0.25rem;">
+            <a href="adatkezeles.html" style="color: #a0a0a0;">Adatkezelési tájékoztató</a>
+        </p>
+        <p class="footer-links" style="text-align: center; margin: 0.25rem 0 0.55rem;">
+            <a href="admin.html" style="color: #a0a0a0;">Dolgozói belépés</a>
+        </p>
+        <p class="site-credit" style="text-align: center; margin: 0;">
+            A weboldalt készítette: Jenei Tibor
+        </p>
+    </footer>
 
-    function renderPicker() {
-      starsPicker.innerHTML = '';
-      for (let i = 1; i <= 5; i += 1) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'star-btn';
-        btn.textContent = '★';
-        btn.setAttribute('aria-label', `${i} csillag`);
-        btn.addEventListener('click', () => {
-          selectedRating = i;
-          updateStars();
-        });
-        starsPicker.appendChild(btn);
-      }
-    }
+    <script>
+        const API_BASE = 'https://goldenglow.onrender.com';
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token');
 
-    function updateStars() {
-      const buttons = starsPicker.querySelectorAll('.star-btn');
-      buttons.forEach((btn, idx) => {
-        btn.classList.toggle('active', idx < selectedRating);
-      });
-    }
+        const contextEl = document.getElementById('context');
+        const formEl = document.getElementById('reviewForm');
+        const starsPicker = document.getElementById('starsPicker');
+        const commentInput = document.getElementById('commentInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusEl = document.getElementById('statusMessage');
 
-    function setMessage(text, type = '') {
-      statusEl.className = `message ${type}`.trim();
-      statusEl.textContent = text;
-    }
+        let selectedRating = 0;
 
-    async function init() {
-      renderPicker();
-
-      if (!token) {
-        contextEl.textContent = '';
-        setMessage('Hiányzó értékelési token. Kérjük, a kapott e-mail linkjén keresztül nyisd meg az oldalt.', 'error');
-        return;
-      }
-
-      try {
-        const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`, {
-          cache: 'no-store'
-        });
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          contextEl.textContent = '';
-          setMessage(data.message || 'Az értékelési link nem érvényes.', 'error');
-          return;
+        function renderPicker() {
+            starsPicker.innerHTML = '';
+            for (let i = 1; i <= 5; i += 1) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'star-btn';
+                btn.textContent = '★';
+                btn.setAttribute('aria-label', `${i} csillag`);
+                btn.addEventListener('click', () => {
+                    selectedRating = i;
+                    updateStars();
+                });
+                starsPicker.appendChild(btn);
+            }
         }
 
-        const parts = [data.serviceName, data.specialistName].filter(Boolean);
-        contextEl.textContent = parts.length ? `Szolgáltatás: ${parts.join(' – ')}` : 'Köszönjük, hogy megosztod a tapasztalatodat.';
-        formEl.style.display = 'block';
-      } catch (err) {
-        console.error('Token ellenőrzési hiba:', err);
-        contextEl.textContent = '';
-        setMessage('Nem sikerült betölteni az űrlapot. Próbáld újra később.', 'error');
-      }
-    }
-
-    formEl.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      setMessage('');
-
-      if (selectedRating < 1 || selectedRating > 5) {
-        setMessage('Kérlek válassz 1 és 5 közötti csillagos értékelést.', 'error');
-        return;
-      }
-
-      submitBtn.disabled = true;
-      try {
-        const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            rating: selectedRating,
-            comment: commentInput.value.trim()
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          setMessage(data.message || 'Nem sikerült elküldeni az értékelést.', 'error');
-          submitBtn.disabled = false;
-          return;
+        function updateStars() {
+            const buttons = starsPicker.querySelectorAll('.star-btn');
+            buttons.forEach((btn, idx) => {
+                btn.classList.toggle('active', idx < selectedRating);
+            });
         }
 
-        formEl.style.display = 'none';
-        setMessage(data.message || 'Köszönjük a visszajelzést! Jóváhagyás után megjelenik az oldalon.', 'success');
-      } catch (err) {
-        console.error('Beküldési hiba:', err);
-        setMessage('Hálózati hiba történt a beküldéskor.', 'error');
-        submitBtn.disabled = false;
-      }
-    });
+        function setMessage(text, type = '') {
+            statusEl.className = `message ${type}`.trim();
+            statusEl.textContent = text;
+        }
 
-    init();
-  </script>
+        async function init() {
+            renderPicker();
+
+            if (!token) {
+                contextEl.textContent = '';
+                setMessage('Hiányzó értékelési token. Kérjük, a kapott e-mail linkjén keresztül nyisd meg az oldalt.', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`, {
+                    cache: 'no-store'
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    contextEl.textContent = '';
+                    setMessage(data.message || 'Az értékelési link nem érvényes.', 'error');
+                    return;
+                }
+
+                const parts = [data.serviceName, data.specialistName].filter(Boolean);
+                contextEl.textContent = parts.length ? `Szolgáltatás: ${parts.join(' – ')}` : 'Köszönjük, hogy megosztod a tapasztalatodat.';
+                formEl.style.display = 'block';
+            } catch (err) {
+                console.error('Token ellenőrzési hiba:', err);
+                contextEl.textContent = '';
+                setMessage('Nem sikerült betölteni az űrlapot. Próbáld újra később.', 'error');
+            }
+        }
+
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setMessage('');
+
+            if (selectedRating < 1 || selectedRating > 5) {
+                setMessage('Kérlek válassz 1 és 5 közötti csillagos értékelést.', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/api/reviews/by-token/${encodeURIComponent(token)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        rating: selectedRating,
+                        comment: commentInput.value.trim()
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    setMessage(data.message || 'Nem sikerült elküldeni az értékelést.', 'error');
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                formEl.style.display = 'none';
+                setMessage(data.message || 'Köszönjük a visszajelzést! Jóváhagyás után megjelenik az oldalon.', 'success');
+            } catch (err) {
+                console.error('Beküldési hiba:', err);
+                setMessage('Hálózati hiba történt a beküldéskor.', 'error');
+                submitBtn.disabled = false;
+            }
+        });
+
+        init();
+    </script>
 </body>
 </html>
