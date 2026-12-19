@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const pool = require('../config/db');
-const requireAuth = require('../middleware/auth'); // a meglévő admin auth middleware-ed
+const requireAuth = require('../middleware/auth');
 const { sendReviewRequestEmail } = require('../utils/mailer');
 
 const router = express.Router();
@@ -21,9 +21,12 @@ router.post('/admin/request/:bookingId', requireAuth, async (req, res) => {
     }
 
     const bookingRes = await pool.query(
-      `SELECT id, customer_name, customer_email, service_name, specialist_name, status
-       FROM bookings
-       WHERE id = $1`,
+      `SELECT b.id, b.customer_name, b.customer_email, b.status,
+              s.name AS service_name, sp.name AS specialist_name
+       FROM bookings b
+       LEFT JOIN services s ON s.id = b.service_id
+       LEFT JOIN specialists sp ON sp.id = b.specialist_id
+       WHERE b.id = $1`,
       [bookingId]
     );
 
@@ -37,7 +40,7 @@ router.post('/admin/request/:bookingId', requireAuth, async (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000); // 14 nap
+    const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
 
     const existing = await pool.query(
       `SELECT id, submitted_at FROM reviews WHERE booking_id = $1`,
@@ -79,9 +82,12 @@ router.get('/by-token/:token', async (req, res) => {
   try {
     const { token } = req.params;
     const result = await pool.query(
-      `SELECT r.submitted_at, r.token_expires_at, b.service_name, b.specialist_name
+      `SELECT r.submitted_at, r.token_expires_at,
+              s.name AS service_name, sp.name AS specialist_name
        FROM reviews r
        JOIN bookings b ON b.id = r.booking_id
+       LEFT JOIN services s ON s.id = b.service_id
+       LEFT JOIN specialists sp ON sp.id = b.specialist_id
        WHERE r.review_token = $1`,
       [token]
     );
@@ -149,9 +155,11 @@ router.get('/', async (_req, res) => {
   try {
     const result = await pool.query(
       `SELECT r.id, r.rating, r.comment, r.author_display, r.approved_at,
-              b.service_name, b.specialist_name
+              s.name AS service_name, sp.name AS specialist_name
        FROM reviews r
        JOIN bookings b ON b.id = r.booking_id
+       LEFT JOIN services s ON s.id = b.service_id
+       LEFT JOIN specialists sp ON sp.id = b.specialist_id
        WHERE r.status = 'approved'
        ORDER BY r.approved_at DESC NULLS LAST
        LIMIT 50`
@@ -167,9 +175,12 @@ router.get('/admin/list', requireAuth, async (_req, res) => {
   try {
     const result = await pool.query(
       `SELECT r.id, r.rating, r.comment, r.author_display, r.status,
-              r.submitted_at, r.approved_at, b.service_name, b.specialist_name
+              r.submitted_at, r.approved_at,
+              s.name AS service_name, sp.name AS specialist_name
        FROM reviews r
        JOIN bookings b ON b.id = r.booking_id
+       LEFT JOIN services s ON s.id = b.service_id
+       LEFT JOIN specialists sp ON sp.id = b.specialist_id
        WHERE r.submitted_at IS NOT NULL
        ORDER BY r.submitted_at DESC`
     );
