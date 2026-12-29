@@ -1,4 +1,4 @@
-const FRONTEND_BASE_URL = process.env.FRONTEND_URL || 'https://goldenglow.jtibor9206.workers.dev';
+const FRONTEND_BASE_URL = (process.env.FRONTEND_URL || 'https://goldenglow.jtibor9206.workers.dev').replace(/\/+$/, '');
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = process.env.RESEND_FROM || 'Golden Glow Szalon <onboarding@resend.dev>';
 
@@ -67,7 +67,7 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
         ? buildGoogleCalendarUrl(`Golden Glow – ${serviceName}`, startTime, endTime, `Szakember: ${specialistName}`)
         : null;
     const cancelUrl = cancelToken
-        ? `${FRONTEND_BASE_URL}/lemondas.html?token=${cancelToken}`
+        ? `${FRONTEND_BASE_URL}/lemondas.html?token=${encodeURIComponent(cancelToken)}`
         : null;
 
     if (customerEmail) {
@@ -87,11 +87,15 @@ async function sendBookingEmails({ customerName, customerEmail, customerPhone, s
                         </div>
                         ${calendarUrl ? `
                         <div style="text-align: center; margin: 20px 0;">
-                            <a href="${calendarUrl}" target="_blank" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">+ Mentés Google Naptárba</a>
+                            <a href="${calendarUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">+ Mentés Google Naptárba</a>
                         </div>` : ''}
                         ${cancelUrl ? `
-                        <p style="font-size: 0.85rem; color: #bbbbbb; text-align: center; margin-top: 16px;">
-                            Közbejött valami? <a href="${cancelUrl}" style="color: #e74c3c; text-decoration: underline;">Időpont lemondása ide kattintva</a>
+                        <div style="text-align: center; margin: 18px 0;">
+                            <a href="${cancelUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 10px 16px; background: #252525; color: #ff6b6b; border: 1px solid #e74c3c; text-decoration: none; border-radius: 6px; font-weight: bold;">Időpont lemondása</a>
+                        </div>
+                        <p style="font-size: 0.78rem; color: #999999; text-align: center; word-break: break-all;">
+                            Ha a gomb nem működik, másold be ezt a linket a böngészőbe:<br>
+                            <a href="${cancelUrl}" target="_blank" rel="noopener noreferrer" style="color: #d4af37;">${cancelUrl}</a>
                         </p>` : ''}
                         <p style="font-size: 0.9rem; color: #bbbbbb;">Amennyiben módosítani vagy lemondani szeretnéd az időpontot, kérjük, jelezd telefonon legalább 24 órával korábban.</p>
                         <p style="margin-top: 20px; color: #d4af37;">Szeretettel várunk!<br><strong>Golden Glow csapata</strong></p>
@@ -179,7 +183,7 @@ async function sendCancellationEmail({ customerName, customerEmail, specialistNa
 }
 
 async function sendReviewRequestEmail({ to, customerName, serviceName, token }) {
-    const baseUrl = process.env.FRONTEND_URL || FRONTEND_BASE_URL;
+    const baseUrl = (process.env.FRONTEND_URL || FRONTEND_BASE_URL).replace(/\/+$/, '');
     const reviewUrl = `${baseUrl}/velemeny.html?token=${encodeURIComponent(token)}`;
 
     await sendViaResend({
@@ -191,7 +195,7 @@ async function sendReviewRequestEmail({ to, customerName, serviceName, token }) 
                 <p>Kedves <strong>${customerName || 'Vendégünk'}</strong>!</p>
                 <p>Köszönjük, hogy ellátogattál hozzánk (<strong>${serviceName || 'szolgáltatás'}</strong>). Nagyon örülnénk egy rövid visszajelzésnek!</p>
                 <div style="text-align: center; margin: 20px 0;">
-                    <a href="${reviewUrl}" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">Értékelés megadása</a>
+                    <a href="${reviewUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; padding: 12px 20px; background: #d4af37; color: #121212; text-decoration: none; font-weight: bold; border-radius: 6px;">Értékelés megadása</a>
                 </div>
                 <p style="font-size: 0.85rem; color: #bbbbbb;">
                     A visszajelzés önkéntes, és csak jóváhagyás után jelenik meg (keresztnévvel és vezetéknév-kezdőbetűvel). A link 14 napig érvényes.
