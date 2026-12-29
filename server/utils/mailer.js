@@ -1,4 +1,10 @@
-const FRONTEND_BASE_URL = (process.env.FRONTEND_URL || 'https://goldenglow.jtibor9206.workers.dev').replace(/\/+$/, '');
+function normalizeBaseUrl(rawUrl) {
+    const trimmed = (rawUrl || 'https://goldenglow.jtibor9206.workers.dev').trim().replace(/\/+$/, '');
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    return `https://${trimmed}`;
+}
+
+const FRONTEND_BASE_URL = normalizeBaseUrl(process.env.FRONTEND_URL);
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const FROM_ADDRESS = process.env.RESEND_FROM || 'Golden Glow Szalon <onboarding@resend.dev>';
 
@@ -183,7 +189,7 @@ async function sendCancellationEmail({ customerName, customerEmail, specialistNa
 }
 
 async function sendReviewRequestEmail({ to, customerName, serviceName, token }) {
-    const baseUrl = (process.env.FRONTEND_URL || FRONTEND_BASE_URL).replace(/\/+$/, '');
+    const baseUrl = normalizeBaseUrl(process.env.FRONTEND_URL || FRONTEND_BASE_URL);
     const reviewUrl = `${baseUrl}/velemeny.html?token=${encodeURIComponent(token)}`;
 
     await sendViaResend({
