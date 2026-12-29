@@ -5,12 +5,54 @@ const authenticateToken = require('../middleware/auth');
 const { sendBookingEmails, sendCancellationEmail } = require('../utils/mailer');
 
 const router = express.Router();
+const TIME_ZONE = 'Europe/Budapest';
 
-function isWithinAnyShift(shifts, workDate, startDate, endDate) {
+function getBudapestDateAndMinutes(dateObj) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    }).formatToParts(dateObj);
+
+    const map = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+    const hour = Number(map.hour === '24' ? '0' : map.hour);
+    const minute = Number(map.minute);
+
+    return {
+        dateStr: `${map.year}-${map.month}-${map.day}`,
+        minutes: hour * 60 + minute
+    };
+}
+
+function getBudapestDayUtcRange(dateStr) {
+    const start = new Date(`${dateStr}T00:00:00.000Z`);
+    start.setUTCDate(start.getUTCDate() - 1);
+
+    const end = new Date(`${dateStr}T23:59:59.999Z`);
+    end.setUTCDate(end.getUTCDate() + 1);
+
+    return {
+        dayStart: start.toISOString(),
+        dayEnd: end.toISOString()
+    };
+}
+
+function isWithinAnyShift(shifts, startDate, endDate) {
+    const startBp = getBudapestDateAndMinutes(startDate);
+    const endBp = getBudapestDateAndMinutes(endDate);
+
+    if (startBp.dateStr !== endBp.dateStr) {
+        return false;
+    }
+
     return shifts.some((sh) => {
-        const shiftStart = new Date(`${workDate}T${String(sh.start_hour).padStart(2, '0')}:00:00.000Z`);
-        const shiftEnd = new Date(`${workDate}T${String(sh.end_hour).padStart(2, '0')}:00:00.000Z`);
-        return startDate >= shiftStart && endDate <= shiftEnd;
+        const shiftStartMin = Number(sh.start_hour) * 60;
+        const shiftEndMin = Number(sh.end_hour) * 60;
+        return startBp.minutes >= shiftStartMin && endBp.minutes <= shiftEndMin;
     });
 }
 
@@ -70,8 +112,7 @@ router.get('/available-slots', async (req, res) => {
             return res.json({ isOpen: false, shifts: [], slots: [], busySlots: [] });
         }
 
-        const dayStart = `${date}T00:00:00.000Z`;
-        const dayEnd = `${date}T23:59:59.999Z`;
+        const { dayStart, dayEnd } = getBudapestDayUtcRange(date);
 
         const busyRes = await pool.query(
             `SELECT start_time, end_time
@@ -83,6 +124,11 @@ router.get('/available-slots', async (req, res) => {
             [specialistId, dayStart, dayEnd]
         );
 
+        const filteredBusy = busyRes.rows.filter((b) => {
+            const bStart = getBudapestDateAndMinutes(new Date(b.start_time));
+            return bStart.dateStr === date;
+        });
+
         const firstShift = shiftRes.rows[0];
 
         res.json({
@@ -90,7 +136,7 @@ router.get('/available-slots', async (req, res) => {
             startHour: firstShift.start_hour,
             endHour: firstShift.end_hour,
             shifts: shiftRes.rows,
-            busySlots: busyRes.rows
+            busySlots: filteredBusy
         });
     } catch (err) {
         console.error('Available slots hiba:', err);
@@ -128,7 +174,7 @@ router.post('/', async (req, res) => {
         }
 
         const serviceName = serviceRes.rows[0].name;
-        const durationMinutes = serviceRes.rows[0].duration_minutes;
+        const durationMinutes = Number(serviceRes.rows[0].duration_minutes);
         const start = new Date(startTime);
 
         if (Number.isNaN(start.getTime())) {
@@ -137,7 +183,7 @@ router.post('/', async (req, res) => {
         }
 
         const end = new Date(start.getTime() + durationMinutes * 60000);
-        const dateOnly = start.toISOString().split('T')[0];
+        const { dateStr: dateOnly } = getBudapestDateAndMinutes(start);
         const cancelToken = crypto.randomBytes(24).toString('hex');
 
         const shiftCheck = await client.query(
@@ -148,7 +194,7 @@ router.post('/', async (req, res) => {
             [specialistId, dateOnly]
         );
 
-        if (shiftCheck.rows.length === 0 || !isWithinAnyShift(shiftCheck.rows, dateOnly, start, end)) {
+        if (shiftCheck.rows.length === 0 || !isWithinAnyShift(shiftCheck.rows, start, end)) {
             await client.query('ROLLBACK');
             return res.status(400).json({
                 message: 'A választott időpont vagy szolgáltatáshossz nem fér bele a szakember nyitott műszakaiba ezen a napon.'
